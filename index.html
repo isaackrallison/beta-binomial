@@ -1,0 +1,2125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beta-Binomial Lab</title>
+<meta name="description" content="Interactive study guide for §4.6.1–4.6.2 of Murphy's Probabilistic Machine Learning: conjugate priors and the beta-binomial model (Bernoulli and binomial likelihoods, the beta prior, posterior updating by pseudo counts, MAP, posterior mean and variance, the posterior predictive and Laplace's rule of succession, the marginal likelihood, and mixtures of conjugate priors).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<script>
+window.MathJax = {
+  loader: { load: ['[tex]/html'] },
+  tex: {
+    packages: { '[+]': ['html'] }, inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']],
+    macros: { ap: '\\breve{\\alpha}', bp: '\\breve{\\beta}', aq: '\\overset{\\frown}{\\alpha}', bq: '\\overset{\\frown}{\\beta}', Np: '\\breve{N}', Nq: '\\overset{\\frown}{N}', D: '\\mathcal{D}', Ber: '\\operatorname{Ber}', Bin: '\\operatorname{Bin}', Beta: '\\operatorname{Beta}', Bb: '\\operatorname{Bb}', E: '\\mathbb{E}', V: '\\mathbb{V}' }
+  },
+  svg: { fontCache: 'global' },
+  options: { enableMenu: false }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" async></script>
+<style>
+:root {
+  --bg: #f3f1ec; --surface: #ffffff; --sunk: #e9e5dc; --ink: #1d1b18; --muted: #5f5a52; --rule: #d9d3c6;
+  --c0: #c0392b; --c1: #1f5fa8; --c2: #1d7a49; --c3: #a35d00; --c4: #6a3fc1; --c5: #0f7f86; --c6: #b0377f; --c7: #6b6b2a;
+  --gap: #a35d00; --mi: #6a3fc1; --green: #1d7a49; --red: #c0392b;
+  --c0-soft: rgba(192,57,43,.13); --c1-soft: rgba(31,95,168,.14); --c2-soft: rgba(29,122,73,.14); --gap-soft: rgba(163,93,0,.16); --mi-soft: rgba(106,63,193,.14); --green-soft: rgba(29,122,73,.14); --red-soft: rgba(192,57,43,.13);
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12110f; --surface: #1b1a17; --sunk: #25231f; --ink: #ece7de; --muted: #a59e92; --rule: #35322c;
+    --c0: #f0776a; --c1: #6ea8ec; --c2: #52c48a; --c3: #e2a34b; --c4: #b393f2; --c5: #4cc4cc; --c6: #ea7fbf; --c7: #c2c26a;
+    --gap: #e2a34b; --mi: #b393f2; --green: #52c48a; --red: #f0776a;
+    --c0-soft: rgba(240,119,106,.18); --c1-soft: rgba(110,168,236,.18); --c2-soft: rgba(82,196,138,.16); --gap-soft: rgba(226,163,75,.2); --mi-soft: rgba(179,147,242,.2); --green-soft: rgba(82,196,138,.16); --red-soft: rgba(240,119,106,.18);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12110f; --surface: #1b1a17; --sunk: #25231f; --ink: #ece7de; --muted: #a59e92; --rule: #35322c;
+  --c0: #f0776a; --c1: #6ea8ec; --c2: #52c48a; --c3: #e2a34b; --c4: #b393f2; --c5: #4cc4cc; --c6: #ea7fbf; --c7: #c2c26a;
+  --gap: #e2a34b; --mi: #b393f2; --green: #52c48a; --red: #f0776a;
+  --c0-soft: rgba(240,119,106,.18); --c1-soft: rgba(110,168,236,.18); --c2-soft: rgba(82,196,138,.16); --gap-soft: rgba(226,163,75,.2); --mi-soft: rgba(179,147,242,.2); --green-soft: rgba(82,196,138,.16); --red-soft: rgba(240,119,106,.18);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; margin: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: 20px; padding-block: 0 80px; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 48px; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; padding-inline: 16px; } .rail { display: none; } }
+
+/* top bar */
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); border-bottom: 1px solid var(--rule); }
+.topbar-in { max-width: 1180px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 14px; }
+.brand { font-family: var(--display); font-weight: 800; font-size: 17px; letter-spacing: -.01em; white-space: nowrap; }
+.brand span { color: var(--mi); }
+.chips { display: none; overflow-x: auto; gap: 6px; flex: 1; min-width: 0; scrollbar-width: none; }
+.chips a { font-family: var(--mono); font-size: 12px; white-space: nowrap; padding: 4px 9px; border: 1px solid var(--rule); border-radius: 99px; color: var(--ink); text-decoration: none; }
+@media (max-width: 900px) { .chips { display: flex; } .topbar-in { padding: 10px 16px; flex-wrap: wrap; row-gap: 8px; } .brand { display: none; } }
+.tb-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.score { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; padding: 5px 10px; border-radius: 99px; background: var(--surface); border: 1px solid var(--rule); }
+.score b { color: var(--green); }
+.lvpick { display: inline-flex; border: 1px solid var(--rule); border-radius: 99px; overflow: hidden; background: var(--surface); }
+.lvpick button { font-family: var(--mono); font-size: 11.5px; padding: 5px 9px; border: 0; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.lvpick button.on { background: var(--mi); color: #fff; }
+@media (max-width: 900px) { .tb-right { margin-left: 0; width: 100%; justify-content: space-between; } }
+
+/* rail */
+.rail nav { position: sticky; top: 70px; padding-top: 40px; display: flex; flex-direction: column; gap: 2px; }
+.rail a { display: grid; grid-template-columns: 70px 1fr; gap: 4px; padding: 6px 8px; border-radius: 6px; color: var(--muted); text-decoration: none; font-family: var(--display); font-size: 14.5px; line-height: 1.3; }
+.rail a .n { font-family: var(--mono); font-size: 11.5px; padding-top: 2px; }
+.rail a:hover, .rail a.on { color: var(--ink); background: var(--sunk); }
+
+main { min-width: 0; }
+header.hero { padding-block: 48px 28px; border-bottom: 1px solid var(--rule); }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(34px, 5.5vw, 58px); line-height: 1.02; letter-spacing: -.025em; margin: 10px 0 16px; text-wrap: balance; }
+h1 .m { color: var(--mi); }
+.lede { max-width: 66ch; color: var(--muted); font-size: 18px; margin: 0 0 12px; }
+.levelcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 24px; }
+@media (max-width: 760px) { .levelcards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.levelcards button { text-align: left; font-family: var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+.levelcards button b { display: block; font-family: var(--display); font-size: 17px; }
+.levelcards button span { font-size: 14px; color: var(--muted); line-height: 1.35; display: block; margin-top: 2px; }
+.levelcards button.on { border-color: var(--mi); box-shadow: inset 0 0 0 1.5px var(--mi); background: var(--mi-soft); }
+.legend3 { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 22px; font-family: var(--mono); font-size: 12.5px; }
+.legend3 span { display: inline-flex; align-items: center; gap: 8px; }
+.legend3 i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+section.sec { padding-block: 56px 8px; border-bottom: 1px solid var(--rule); scroll-margin-top: 60px; }
+.sec-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.secnum { font-family: var(--mono); font-size: 13px; color: var(--mi); border: 1px solid currentColor; border-radius: 4px; padding: 1px 7px; }
+h2 { font-family: var(--display); font-weight: 700; font-size: clamp(26px, 3.4vw, 36px); line-height: 1.1; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+.intro { max-width: 66ch; }
+.intro p { margin: 12px 0; }
+
+.block { margin-top: 28px; }
+.blabel { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+.blabel::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+.blabel .tag { color: var(--surface); background: var(--ink); padding: 2px 7px; border-radius: 3px; letter-spacing: .06em; }
+.block.math .blabel .tag { background: var(--c1); }
+.block.quiz .blabel .tag { background: var(--green); }
+.block.play .blabel .tag { background: var(--mi); }
+.block.lv .blabel .tag { background: var(--gap); }
+
+/* level explanations */
+.lvcard { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 0; overflow: hidden; }
+.lvtabs { display: flex; border-bottom: 1px solid var(--rule); background: var(--sunk); overflow-x: auto; scrollbar-width: none; }
+.lvtabs button { font-family: var(--mono); font-size: 12px; padding: 9px 14px; border: 0; border-right: 1px solid var(--rule); background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.lvtabs button.on { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--mi); }
+.lvbody { padding: 6px 20px 14px; }
+.lvbody > div { max-width: 68ch; }
+.lvbody p, .lvbody li { margin: 10px 0; }
+.lvbody ul, .lvbody ol { padding-left: 22px; }
+.lvbody .big { font-size: 19px; }
+
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 18px; }
+.panel + .panel { margin-top: 16px; }
+.panel h4 { font-family: var(--display); font-weight: 700; font-size: 18px; margin: 0 0 4px; }
+.hint { font-size: 14.5px; color: var(--muted); margin: 0 0 12px; }
+.two { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.two-even { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+@media (max-width: 760px) { .two, .two-even { grid-template-columns: minmax(0, 1fr); } }
+.cap { font-family: var(--mono); font-size: 12px; color: var(--muted); margin: 0 0 4px; }
+
+svg.plot { width: 100%; height: auto; display: block; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; }
+svg.drag { cursor: crosshair; }
+svg:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--mi); outline-offset: 2px; }
+.ax { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
+.axl { font-family: var(--mono); font-size: 11.5px; fill: var(--ink); }
+.lbl { font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.gridl { stroke: var(--rule); stroke-width: 1; }
+.base { stroke: var(--muted); stroke-width: 1; }
+.handle { cursor: grab; }
+
+.readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 14px; }
+.stat { background: var(--sunk); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.stat .k { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+.stat .v { font-family: var(--display); font-weight: 700; font-size: 23px; font-variant-numeric: tabular-nums; line-height: 1.15; overflow-wrap: anywhere; }
+.stat.r .v { color: var(--red); } .stat.b .v { color: var(--c1); } .stat.a .v { color: var(--gap); } .stat.g .v { color: var(--green); } .stat.m .v { color: var(--mi); }
+.chain { font-family: var(--mono); font-size: 13px; background: var(--sunk); border-radius: 8px; padding: 10px 14px; margin-top: 12px; line-height: 1.8; overflow-x: auto; }
+.chain .ok { color: var(--green); font-weight: 600; } .chain .bad { color: var(--red); font-weight: 600; } .chain .a { color: var(--gap); font-weight: 600; } .chain .mu { color: var(--muted); } .chain .m { color: var(--mi); font-weight: 600; }
+.verdict { font-family: var(--display); font-weight: 700; font-size: 20px; margin: 12px 0 0; }
+
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+button.b { font-family: var(--mono); font-size: 12.5px; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
+button.b:hover:not(:disabled) { border-color: var(--ink); }
+button.b:disabled { opacity: .4; cursor: default; }
+button.b.pri { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.btns .sep { width: 1px; align-self: stretch; background: var(--rule); margin: 0 4px; }
+.btns .lab { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+label.chk { font-family: var(--mono); font-size: 12.5px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--rule); border-radius: 7px; overflow: hidden; }
+.seg button { font-family: var(--mono); font-size: 12px; padding: 7px 11px; border: 0; border-right: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: var(--mi); color: #fff; }
+
+.ctrl { display: grid; grid-template-columns: 150px minmax(0, 1fr) 64px; align-items: center; gap: 10px; margin: 6px 0; font-family: var(--mono); font-size: 13px; }
+.ctrl label { color: var(--muted); }
+.ctrl output { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .ctrl { grid-template-columns: 110px minmax(0, 1fr) 54px; font-size: 12px; } }
+input[type=range] { width: 100%; accent-color: var(--mi); }
+
+/* probability bars */
+.postbars { display: grid; gap: 5px; font-family: var(--mono); font-size: 12px; }
+.postbars .r { display: grid; grid-template-columns: 74px minmax(0, 1fr) 54px; gap: 8px; align-items: center; }
+.postbars .bar { height: 16px; background: var(--sunk); border-radius: 3px; overflow: hidden; }
+.postbars .bar i { display: block; height: 100%; transition: width .2s; }
+.postbars .v { text-align: right; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .postbars .bar i { transition: none; } }
+
+table.t { border-collapse: collapse; width: 100%; font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+table.t th, table.t td { padding: 5px 8px; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+table.t th:first-child, table.t td:first-child { text-align: left; }
+table.t th { color: var(--muted); font-weight: 400; font-size: 11.5px; }
+table.t td.mu { color: var(--muted); }
+table.t.wrap td:first-child { white-space: normal; }
+table.t tr.tot td { border-top: 2px solid var(--rule); font-weight: 600; }
+.scroll { overflow-x: auto; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+
+/* math */
+.mathcard { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 6px 20px 16px; }
+.mathcard + .mathcard { margin-top: 16px; }
+.mathcard h4 { font-family: var(--display); font-weight: 700; font-size: 18px; margin: 16px 0 4px; }
+.mathcard p, .mathcard li { max-width: 68ch; }
+.eq { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; margin: 10px 0 !important; padding: 2px 0; }
+.tr { color: var(--red); } .tb { color: var(--c1); } .ta { color: var(--gap); } .tg { color: var(--green); } .tm { color: var(--mi); }
+.steps { counter-reset: st; list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 4px; }
+.steps > li { counter-increment: st; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; padding: 6px 0; border-top: 1px dashed var(--rule); }
+.steps > li::before { content: counter(st); font-family: var(--mono); font-size: 12px; color: var(--surface); background: var(--c1); border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; margin-top: 4px; }
+.steps .why { color: var(--muted); font-size: 15px; }
+.steps > li > div { min-width: 0; }
+.steps > li > div, .lvbody p, .lvbody li, .mathcard p { overflow-x: auto; overflow-y: hidden; padding-bottom: 2px; }
+.note { border-left: 3px solid var(--gap); padding: 6px 14px; margin: 14px 0; font-size: 15.5px; background: var(--sunk); border-radius: 0 6px 6px 0; }
+
+/* quiz */
+.quizbox { display: grid; gap: 14px; }
+.qq { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.qq .qt { font-weight: 600; margin: 0 0 10px; }
+.qq .qt .qn { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-right: 8px; font-weight: 400; }
+.qq .qt .ql { font-family: var(--mono); font-size: 11px; color: var(--gap); border: 1px solid currentColor; border-radius: 3px; padding: 0 5px; margin-left: 8px; font-weight: 400; white-space: nowrap; }
+.opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 600px) { .opts { grid-template-columns: minmax(0, 1fr); } }
+.opt { text-align: left; font-family: var(--body); font-size: 15.5px; line-height: 1.4; padding: 9px 12px; border-radius: 7px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; }
+.opt:hover:not(:disabled) { border-color: var(--ink); }
+.opt:disabled { cursor: default; }
+.opt.right { border-color: var(--green); background: var(--green-soft); }
+.opt.wrong { border-color: var(--red); background: var(--red-soft); }
+.why-ans { margin: 10px 0 0; font-size: 15px; padding: 8px 12px; border-radius: 6px; background: var(--sunk); }
+.why-ans b.ok { color: var(--green); } .why-ans b.no { color: var(--red); }
+.quizfoot { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 12.5px; color: var(--muted); gap: 10px; flex-wrap: wrap; }
+
+table.vs { border-collapse: collapse; width: 100%; font-size: 15px; }
+table.vs th, table.vs td { padding: 9px 10px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+table.vs thead th { font-family: var(--display); font-size: 16px; }
+table.vs tbody th { font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--muted); white-space: nowrap; }
+
+footer { padding-block: 32px; color: var(--muted); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* additions for this lab */
+.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.intro p { overflow-x: auto; overflow-y: hidden; }
+.legend3 i.ln { width: 18px; height: 3px; border-radius: 2px; }
+.legend3 i.sq { border-radius: 2px; }
+.legend3 i.ring { background: none !important; border: 2px solid var(--c0); width: 11px; height: 11px; }
+.legend3 i.grey { background: var(--muted); opacity: .6; width: 7px; height: 7px; }
+.verdict.ok { color: var(--green); } .verdict.bad { color: var(--red); } .verdict.meh { color: var(--gap); }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 760px) { .three { grid-template-columns: minmax(0, 1fr); } }
+.hov { font-family: var(--mono); font-size: 12.5px; color: var(--muted); min-height: 1.6em; margin: 6px 0 0; }
+.mini { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.keyrow { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--mono); font-size: 12px; color: var(--muted); margin: 4px 0 6px; }
+.keyrow span { display: inline-flex; align-items: center; gap: 6px; }
+.keyrow i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; }
+.keyrow i.d { height: 0; border-top: 2px dashed currentColor; background: none !important; }
+.keyrow i.c { width: 9px; height: 9px; border-radius: 50%; }
+.keyrow i.h { width: 9px; height: 9px; border-radius: 50%; background: none !important; border: 1.6px solid currentColor; }
+.keyrow i.s { width: 9px; height: 9px; border-radius: 1px; }
+.algo { font-family: var(--mono); font-size: 13px; background: var(--sunk); border-radius: 8px; padding: 10px 14px; margin: 12px 0; line-height: 1.75; overflow-x: auto; }
+.algo .ln { color: var(--muted); display: inline-block; width: 1.6em; }
+.algo .on { background: var(--mi-soft); border-radius: 3px; }
+.algo div { padding: 0 4px; white-space: nowrap; }
+.ramp { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+.ramp i { flex: 0 1 160px; height: 10px; border-radius: 3px; display: block; }
+.pts { cursor: pointer; }
+.bars3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; }
+.tiny { font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: center; }
+.prog { height: 4px; background: var(--sunk); border-radius: 2px; overflow: hidden; margin-top: 10px; }
+.prog i { display: block; height: 100%; width: 0; background: var(--mi); }
+.trihead { font-family: var(--mono); font-size: 12px; margin: 0 0 4px; display: flex; justify-content: space-between; gap: 6px; }
+/* additions for the beta-binomial lab */
+:root { --pri: var(--c0); --lik: var(--ink); --pos: var(--c1); --head: var(--gap); --tail: var(--muted); --pri-soft: var(--c0-soft); --pos-soft: var(--c1-soft); }
+.coins { display: flex; flex-wrap: wrap; gap: 4px; min-height: 30px; align-content: flex-start; margin-top: 10px; max-height: 128px; overflow-y: auto; }
+.coin { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-family: var(--mono); font-size: 11px; font-weight: 600; color: #fff; flex: none; }
+.coin.h { background: var(--head); }
+.coin.t { background: var(--tail); }
+.coin.p { background: none; border: 1.6px dashed var(--pri); color: var(--pri); }
+.coin.new { animation: pop .35s ease-out; }
+@keyframes pop { from { transform: scale(.3) rotate(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .coin.new { animation: none; } }
+.stack { display: flex; height: 22px; border-radius: 4px; overflow: hidden; font-family: var(--mono); font-size: 11px; color: #fff; margin-top: 8px; }
+.stack span { display: grid; place-items: center; min-width: 0; overflow: hidden; white-space: nowrap; transition: flex-grow .25s; }
+.stack .ph { background: var(--pri); opacity: .55; } .stack .pt { background: var(--pri); opacity: .3; color: var(--ink); }
+.stack .dh { background: var(--head); } .stack .dt { background: var(--tail); }
+.stacklab { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 4px; gap: 8px; flex-wrap: wrap; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.presets button { font-family: var(--mono); font-size: 12px; padding: 5px 9px; border-radius: 99px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
+.presets button:hover { border-color: var(--ink); }
+.presets button.on { border-color: var(--mi); background: var(--mi-soft); }
+.tree .nd { cursor: pointer; }
+.tree .nd rect.fr { fill: var(--surface); stroke: var(--rule); stroke-width: 1.2; }
+.tree .nd.on rect.fr { stroke: var(--mi); stroke-width: 2.6; }
+.tree .nd:hover rect.fr { stroke: var(--ink); }
+.tree .edge { stroke: var(--rule); stroke-width: 1.4; fill: none; }
+.tree .edge.on { stroke: var(--mi); stroke-width: 3; }
+.mixw { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr); gap: 4px 10px; align-items: center; font-family: var(--mono); font-size: 12px; }
+.mixw .bar { height: 14px; background: var(--sunk); border-radius: 3px; overflow: hidden; }
+.mixw .bar i { display: block; height: 100%; transition: width .25s; }
+.mixw .h { color: var(--muted); font-size: 11px; }
+.big-eq { font-family: var(--mono); font-size: 14px; background: var(--sunk); border-radius: 8px; padding: 10px 14px; margin-top: 12px; line-height: 1.9; overflow-x: auto; }
+.big-eq b { font-weight: 600; }
+.pc { color: var(--pri); font-weight: 600; } .lc { color: var(--ink); font-weight: 600; } .qc { color: var(--pos); font-weight: 600; } .hc { color: var(--head); font-weight: 600; }
+.ctrl.tight { grid-template-columns: 110px minmax(0, 1fr) 56px; }
+.drawhint { font-family: var(--mono); font-size: 11.5px; fill: var(--muted); }
+.hm { cursor: crosshair; }
+svg .bandf { fill: var(--pos-soft); }
+.secret { filter: blur(5px); transition: filter .2s; cursor: pointer; }
+.secret.shown { filter: none; }
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-in">
+  <div class="brand">Beta-Binomial <span>Lab</span></div>
+  <div class="chips">
+    <a href="#conj">4.6.1</a><a href="#bern">4.6.2.1</a><a href="#binom">4.6.2.2</a><a href="#prior">4.6.2.3</a><a href="#post">4.6.2.4</a><a href="#example">4.6.2.5</a><a href="#map">4.6.2.6</a><a href="#mean">4.6.2.7</a><a href="#var">4.6.2.8</a><a href="#pred">4.6.2.9</a><a href="#evid">4.6.2.10</a><a href="#mix">4.6.2.11</a><a href="#cheat">Sheet</a>
+  </div>
+  <div class="tb-right">
+    <div class="lvpick" id="lvpick" role="group" aria-label="Explanation level">
+      <button data-setl="1">Kid</button><button data-setl="2">High school</button><button data-setl="3">Undergrad</button><button data-setl="4">Grad</button>
+    </div>
+    <div class="score" id="score">Quiz <b>0</b> / 0</div>
+  </div>
+</div></div>
+
+<div class="wrap">
+<aside class="rail"><nav id="rail">
+  <a href="#conj"><span class="n">4.6–4.6.1</span>Conjugate priors</a>
+  <a href="#bern"><span class="n">4.6.2.1</span>Bernoulli likelihood</a>
+  <a href="#binom"><span class="n">4.6.2.2</span>Binomial likelihood</a>
+  <a href="#prior"><span class="n">4.6.2.3</span>The beta prior</a>
+  <a href="#post"><span class="n">4.6.2.4</span>Posterior: add the counts</a>
+  <a href="#example"><span class="n">4.6.2.5</span>Example (Fig. 4.10)</a>
+  <a href="#map"><span class="n">4.6.2.6</span>Posterior mode (MAP)</a>
+  <a href="#mean"><span class="n">4.6.2.7</span>Posterior mean</a>
+  <a href="#var"><span class="n">4.6.2.8</span>Posterior variance</a>
+  <a href="#pred"><span class="n">4.6.2.9</span>Posterior predictive</a>
+  <a href="#evid"><span class="n">4.6.2.10</span>Marginal likelihood</a>
+  <a href="#mix"><span class="n">4.6.2.11</span>Mixtures of conjugate priors</a>
+  <a href="#cheat"><span class="n">—</span>Cheat sheet</a>
+</nav></aside>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Murphy, <i>Probabilistic Machine Learning</i> · Chapter 4 · §4.6.1–4.6.2</div>
+  <h1>Learning a coin's bias by <span class="m">adding counts</span>.</h1>
+  <p class="lede">You toss a coin \(N\) times and want to know \(\theta\), its probability of heads. A point estimate like \(N_1/N\) throws away how sure you should be, and after three heads in a row it says tails are impossible. <b>Bayesian statistics</b> (§4.6) keeps a whole distribution over \(\theta\) instead. For coins, a <b>beta prior</b> is <b>conjugate</b> to the likelihood, so updating that distribution is nothing more than adding the heads and tails you saw to the prior's <b>pseudo counts</b>.</p>
+  <p class="lede">Here you can test conjugacy against a prior you draw by hand, flip coins and watch the posterior narrow, rebuild Figs. 4.10–4.13, pull the posterior mean between the prior and the MLE, walk Laplace's rule of succession down a tree, see why the beta-binomial predictive has fatter tails than the plug-in, and find out whether a casino coin is rigged.</p>
+  <p class="lede">Every section has four parts: <b>Explain it</b> at your level, <b>Play</b>, <b>Math, slowly</b>, and <b>Check yourself</b>. Your quiz score sits in the top bar.</p>
+  <div class="levelcards" id="levelcards">
+    <button data-setl="1"><b>Kid</b><span>Elementary school. Stories, no symbols.</span></button>
+    <button data-setl="2"><b>High school</b><span>Counting, pictures, a bit of algebra.</span></button>
+    <button data-setl="3"><b>Undergrad</b><span>The book's equations and derivations.</span></button>
+    <button data-setl="4"><b>Grad / MLE</b><span>Theory, failure modes, what practitioners do.</span></button>
+  </div>
+  <p class="hint" style="margin-top:10px">Pick a level here or in the top bar. Every "Explain it" box switches to match, and you can still flip tabs one box at a time.</p>
+  <div class="legend3">
+    <span><i class="ln" style="background:var(--c0)"></i>prior</span><span><i class="ln" style="background:var(--ink)"></i>likelihood</span><span><i class="ln" style="background:var(--c1)"></i>posterior</span>
+    <span><i style="background:var(--gap)"></i>heads (y = 1)</span><span><i style="background:var(--muted)"></i>tails (y = 0)</span>
+  </div>
+  <p class="hint" style="margin-top:14px">Notation follows the book: \(\ap,\bp\) are the prior's hyper-parameters and \(\aq=\ap+N_1,\ \bq=\bp+N_0\) the posterior's. In plot labels, where symbols with accents are awkward, we write them as §4.6.2.10 does: prior \(\text{Beta}(a,b)\), posterior \(\text{Beta}(a',b')\) with \(a'=a+N_1,\ b'=b+N_0\).</p>
+</header>
+
+<!-- ============ 4.6.1 conjugate priors ============ -->
+<section class="sec" id="conj">
+  <div class="sec-head"><span class="secnum">§4.6–4.6.1</span><h2>Conjugate priors: the posterior stays in the prior's family</h2></div>
+  <div class="intro">
+    <p>To compute a posterior you start with a <b>prior</b> \(p(\theta)\) (what you believe before the data), multiply by the <b>likelihood</b> \(p(\D\mid\theta)\) (how well each \(\theta\) explains the data), and divide by the <b>marginal likelihood</b> \(p(\D)=\int p(\theta')p(\D\mid\theta')\,d\theta'\) so the result integrates to 1 (Eq. 4.107). \(p(\D)\) is the average probability of the data, averaged over the prior. It doesn't depend on \(\theta\), so for comparing \(\theta\) values it can be ignored.</p>
+    <p>Once you have the posterior, you predict by averaging the model's predictions over it, \(p(y\mid\D)=\int p(y\mid\theta)\,p(\theta\mid\D)\,d\theta\) (Eq. 4.108, unconditional form). That's <b>Bayes model averaging</b>: every \(\theta\) gets a vote weighted by how plausible it is, which reduces overfitting.</p>
+    <p>That integral is usually hard. But some (prior, likelihood) pairs make it easy. A prior \(p(\theta)\in\mathcal F\) is <b>conjugate</b> to a likelihood if the posterior is in the same parameterized family, \(p(\theta\mid\D)\in\mathcal F\): the family is <i>closed under Bayesian updating</i>. When \(\mathcal F\) is an exponential family (§3.4), all of this has closed forms. These sections stick to unconditional models: only outcomes \(y\), no inputs \(x\).</p>
+  </div>
+
+  <div class="block lv"><h3 class="blabel"><span class="tag">Explain it</span>At your level</h3>
+    <div class="lvcard" data-lv>
+      <div data-l="1">
+        <p class="big">Your guess, mixed with what you saw, makes a new guess.</p>
+        <p>Before you play with a coin, you have a feeling about it: "it's probably fair." Then you flip it and see what happens. You combine your feeling with what you saw to get a new, better feeling.</p>
+        <p>Some feelings are special. If you start with a "nice-shaped" feeling, then after you mix in the coin flips, your new feeling has the very same nice shape, just moved and squeezed. That makes updating super easy, like adding to a tally. That's what <b>conjugate</b> means.</p>
+        <p>In the Play box, switch to <b>Draw your own</b> and scribble a weird feeling. The new feeling is still computed, but it isn't one of the nice shapes anymore.</p>
+      </div>
+      <div data-l="2">
+        <p>Bayes' rule for a parameter: <b>posterior ∝ prior × likelihood</b>. You can always do this on a computer by chopping \(\theta\) into a grid of values, multiplying the two curves point by point, and rescaling so the area is 1. That's what the blue curve in the Play box is.</p>
+        <p>A <b>conjugate</b> prior is one where you don't need the grid: the answer is a formula of the same type as the prior. For coins, if the prior is a beta curve, the posterior is a beta curve too, and its two numbers come from adding counts.</p>
+        <p>The dotted line is the formula's answer. With a beta prior it sits exactly on the grid answer. With a hand-drawn prior there's no formula, and the best beta curve you can find doesn't match.</p>
+      </div>
+      <div data-l="3">
+        <p>Eq. 4.107: \(p(\theta\mid\D)=\dfrac{p(\theta)p(\D\mid\theta)}{\int p(\theta')p(\D\mid\theta')d\theta'}\). For a Bernoulli likelihood, \(p(\D\mid\theta)=\theta^{N_1}(1-\theta)^{N_0}\). Multiplying by any prior of the form \(\theta^{\ap-1}(1-\theta)^{\bp-1}\) just adds exponents, so the posterior is \(\Beta(\ap+N_1,\bp+N_0)\) (Eqs. 4.112–4.114).</p>
+        <p>"Closed under Bayesian updating" means the map \(p(\theta)\mapsto p(\theta\mid\D)\) sends \(\mathcal F\) to itself for every dataset. The beta family works for Bernoulli/binomial; Dirichlet for categorical (§4.6.3); Gaussian for a Gaussian mean (§4.6.4).</p>
+        <p>The Play box checks this numerically: a 2,001-point grid posterior vs the closed form, and the maximum absolute gap between them.</p>
+      </div>
+      <div data-l="4">
+        <p>For an exponential-family likelihood \(p(y\mid\boldsymbol\eta)=h(y)\exp(\boldsymbol\eta^\top\mathcal T(y)-A(\boldsymbol\eta))\), the family \(p(\boldsymbol\eta)\propto\exp(\boldsymbol\eta^\top\boldsymbol\tau_0-\nu_0A(\boldsymbol\eta))\) is conjugate: the posterior has \(\boldsymbol\tau_0+\sum_n\mathcal T(y_n)\), \(\nu_0+N\). For the Bernoulli, \(\eta=\operatorname{logit}\theta\), \(\mathcal T(y)=y\), and the change of variables back to \(\theta\) gives the beta.</p>
+        <p>Conjugacy is a computational convenience, not a modeling argument. Diaconis and Ylvisaker (1979) characterize these priors as exactly those with linear posterior means in the sufficient statistic, which is Eq. 4.124 here. Finite mixtures of conjugate priors (§4.6.2.11) are dense in the space of priors, which recovers flexibility while keeping closed forms.</p>
+        <p>Without conjugacy you fall back on quadrature (fine in 1-D, as on this page), Laplace approximations, variational inference or MCMC.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block play"><h3 class="blabel"><span class="tag">Play</span>Bayes' rule on a grid vs the closed form</h3>
+    <div class="panel">
+      <p class="hint">The blue curve is computed the slow way: multiply prior and likelihood at 2,001 values of \(\theta\) and divide by the area (Eq. 4.107). The dotted curve is the conjugate shortcut \(\Beta(a+N_1,b+N_0)\). In <b>Draw your own</b> mode, drag across the prior plot to paint any prior you like; the dotted curve then shows the closest beta (same mean and variance), which no longer matches.</p>
+      <div class="btns" style="margin-top:0">
+        <div class="seg" id="cj-mode"><button data-v="beta" class="on">Beta(a, b) prior</button><button data-v="draw">Draw your own</button></div>
+        <button class="b" id="cj-bump">Two bumps</button><button class="b" id="cj-flat">Flat</button>
+      </div>
+      <div class="two" style="margin-top:12px">
+        <div>
+          <svg class="plot drag" id="cj-plot" viewBox="0 0 440 290" aria-label="Prior, likelihood and posterior on a grid"></svg>
+          <div class="keyrow"><span><i style="background:var(--c0)"></i>prior</span><span><i style="background:var(--ink)"></i>likelihood (scaled)</span><span><i style="background:var(--c1)"></i>grid posterior</span><span><i class="d" style="color:var(--ink)"></i>closed form / best beta</span></div>
+        </div>
+        <div>
+          <div class="ctrl"><label for="cj-a">prior a</label><input type="range" id="cj-a" min="0.5" max="20" step="0.5" value="2"><output id="cj-a-o"></output></div>
+          <div class="ctrl"><label for="cj-b">prior b</label><input type="range" id="cj-b" min="0.5" max="20" step="0.5" value="2"><output id="cj-b-o"></output></div>
+          <div class="ctrl"><label for="cj-n1">heads N₁</label><input type="range" id="cj-n1" min="0" max="40" step="1" value="4"><output id="cj-n1-o"></output></div>
+          <div class="ctrl"><label for="cj-n0">tails N₀</label><input type="range" id="cj-n0" min="0" max="40" step="1" value="1"><output id="cj-n0-o"></output></div>
+          <div class="readout" id="cj-stats"></div>
+          <p class="verdict" id="cj-verdict"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block math"><h3 class="blabel"><span class="tag">Math, slowly</span>Eqs. 4.107–4.108</h3>
+    <div class="mathcard">
+      <ol class="steps">
+        <li><div>Bayes' rule for parameters: \(\displaystyle p(\theta\mid\D)=\frac{p(\theta)p(\D\mid\theta)}{p(\D)}=\frac{p(\theta)p(\D\mid\theta)}{\int p(\theta')p(\D\mid\theta')\,d\theta'}\). (Eq. 4.107) <span class="why">Same rule as the COVID-19 test of §2.3.1, except the unknown is a model parameter and we condition on a whole dataset \(\D=\{y_n:n=1{:}N\}\).</span></div></li>
+        <li><div>The denominator \(p(\D)\) is the <b>marginal likelihood</b>: the likelihood averaged over the prior. It is constant in \(\theta\). <span class="why">That's why "\(\propto\)" is enough to find the shape of the posterior.</span></div></li>
+        <li><div>Posterior predictive (Bayes model averaging), conditional form: \(\displaystyle p(y\mid x,\D)=\int p(y\mid x,\theta)\,p(\theta\mid\D)\,d\theta\). (Eq. 4.108) <span class="why">In this section there are no inputs \(x\), so it reads \(p(y\mid\D)=\int p(y\mid\theta)p(\theta\mid\D)d\theta\).</span></div></li>
+        <li><div>Conjugacy: \(p(\theta)\in\mathcal F\Rightarrow p(\theta\mid\D)\in\mathcal F\) for every \(\D\). <span class="why">If \(\mathcal F\) is the exponential family (§3.4), the update is closed form.</span></div></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="block quiz"><h3 class="blabel"><span class="tag">Check yourself</span>Conjugate priors</h3><div class="quizbox" data-quiz="conj"></div></div>
+</section>
+
+<!-- ============ 4.6.2.1 Bernoulli likelihood ============ -->
+<section class="sec" id="bern">
+  <div class="sec-head"><span class="secnum">§4.6.2–4.6.2.1</span><h2>The Bernoulli likelihood only needs two counts</h2></div>
+  <div class="intro">
+    <p>Toss a coin \(N\) times. Write \(y_n=1\) for heads and \(y_n=0\) for tails, and assume \(y_n\sim\Ber(\theta)\), where \(\theta\in[0,1]\) is the <b>rate parameter</b> (probability of heads). If the tosses are <b>iid</b> (independent and identically distributed), the likelihood is a product, and it collapses to just two numbers (Eq. 4.109):</p>
+    <p>\[p(\D\mid\theta)=\prod_{n=1}^N\theta^{y_n}(1-\theta)^{1-y_n}=\theta^{N_1}(1-\theta)^{N_0}\]</p>
+    <p>\(N_1=\sum_n\mathbb I(y_n=1)\) counts heads and \(N_0=\sum_n\mathbb I(y_n=0)\) counts tails. They are the <b>sufficient statistics</b>: all you need to know about \(\D\) to infer \(\theta\). The total \(N=N_0+N_1\) is the <b>sample size</b>.</p>
+  </div>
+
+  <div class="block lv"><h3 class="blabel"><span class="tag">Explain it</span>At your level</h3>
+    <div class="lvcard" data-lv>
+      <div data-l="1">
+        <p class="big">To learn about a coin, you only need to count heads and tails.</p>
+        <p>Your friend flips a coin 10 times and tells you the whole list: H, T, H, H, … Another friend just says "7 heads, 3 tails." Which friend told you more about the coin? Neither! The order doesn't help you guess whether the coin is fair. The two counts are all that matters.</p>
+        <p>In the Play box, flip some coins, then press <b>Shuffle order</b>. The curve doesn't budge.</p>
+      </div>
+      <div data-l="2">
+        <p>Suppose the coin lands heads with probability \(\theta\). The chance of seeing H, H, T is \(\theta\cdot\theta\cdot(1-\theta)\). Every heads contributes a factor \(\theta\), every tails a factor \(1-\theta\), and multiplication doesn't care about order, so the chance of any particular sequence is \(\theta^{N_1}(1-\theta)^{N_0}\).</p>
+        <p>Read as a function of \(\theta\) (with the data fixed), that's the <b>likelihood</b>. Its peak is at \(\theta=N_1/N\), the fraction of heads. Hover over the plot to see the product computed factor by factor.</p>
+        <p>The numbers are tiny (10 flips already gives values below 0.01), which is why people usually work with the <b>log</b> likelihood.</p>
+      </div>
+      <div data-l="3">
+        <p>With \(y_n\overset{iid}{\sim}\Ber(\theta)\), \(p(\D\mid\theta)=\prod_n\theta^{y_n}(1-\theta)^{1-y_n}=\theta^{N_1}(1-\theta)^{N_0}\) (Eq. 4.109) and \(\log p(\D\mid\theta)=N_1\log\theta+N_0\log(1-\theta)\).</p>
+        <p>Setting the derivative \(N_1/\theta-N_0/(1-\theta)\) to 0 gives the MLE \(\hat\theta_{\text{mle}}=N_1/N\). The curvature at the peak, \(N/(\hat\theta(1-\hat\theta))\), grows with \(N\): more data, sharper likelihood. That's where the \(1/\sqrt N\) in §4.6.2.8 comes from.</p>
+        <p>\((N_1,N_0)\) is sufficient: the likelihood depends on \(\D\) only through them (Fisher–Neyman factorization), so the posterior does too.</p>
+      </div>
+      <div data-l="4">
+        <p>Sufficiency here relies on exchangeability of the model, not of the world. If the coin's bias drifts, or tosses are correlated, \((N_1,N_0)\) stops being sufficient for the true process, and the Bernoulli model silently misspecifies it. Run-length tests check for that.</p>
+        <p>The Bernoulli is a one-parameter exponential family with natural parameter \(\eta=\log\frac{\theta}{1-\theta}\) and sufficient statistic \(y\); \(N_1=\sum_ny_n\) is the minimal sufficient statistic. Fisher information per toss is \(1/(\theta(1-\theta))\).</p>
+        <p>Numerically, always use \(N_1\log\theta+N_0\log(1-\theta)\): the raw product underflows doubles after about a thousand tosses.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block play"><h3 class="blabel"><span class="tag">Play</span>Flip coins, watch the likelihood</h3>
+    <div class="panel">
+      <p class="hint">The coin has a hidden bias \(\theta_{\text{true}}\) (click the blurred value to reveal it). Flip it, or add heads and tails by hand. <b>Hover</b> over the plot to evaluate the likelihood at that \(\theta\), factor by factor. <b>Shuffle order</b> rearranges the sequence: the likelihood is identical because it depends only on \(N_1\) and \(N_0\).</p>
+      <div class="btns" style="margin-top:0">
+        <button class="b pri" id="be-f1">Flip once</button><button class="b" id="be-f10">Flip 10</button><span class="sep"></span>
+        <button class="b" id="be-h">+ H</button><button class="b" id="be-t">+ T</button><span class="sep"></span>
+        <button class="b" id="be-shuf">Shuffle order</button><button class="b" id="be-new">New coin</button><button class="b" id="be-clr">Clear</button>
+        <div class="seg" id="be-scale"><button data-v="lin" class="on">likelihood</button><button data-v="log">log likelihood</button></div>
+      </div>
+      <div class="coins" id="be-coins" aria-live="polite"></div>
+      <div class="two" style="margin-top:12px">
+        <div><svg class="plot" id="be-plot" viewBox="0 0 440 280" aria-label="Bernoulli likelihood"></svg><p class="hov" id="be-hov">Hover over the plot.</p></div>
+        <div>
+          <div class="readout" id="be-stats"></div>
+          <div class="chain" id="be-chain">Hover over the plot to multiply the factors.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block math"><h3 class="blabel"><span class="tag">Math, slowly</span>Eq. 4.109</h3>
+    <div class="mathcard">
+      <ol class="steps">
+        <li><div>One toss: \(\Ber(y\mid\theta)=\theta^y(1-\theta)^{1-y}\). <span class="why">\(y=1\) gives \(\theta\); \(y=0\) gives \(1-\theta\).</span></div></li>
+        <li><div>Independence turns the joint into a product: \(p(\D\mid\theta)=\prod_{n=1}^N\theta^{y_n}(1-\theta)^{1-y_n}\).</div></li>
+        <li><div>Collect exponents: \(\theta^{\sum_ny_n}(1-\theta)^{\sum_n(1-y_n)}=\theta^{N_1}(1-\theta)^{N_0}\). (Eq. 4.109)</div></li>
+        <li><div>Log: \(\ell(\theta)=N_1\log\theta+N_0\log(1-\theta)\); \(\ell'(\theta)=0\Rightarrow\hat\theta_{\text{mle}}=N_1/N\). <span class="why">This is Eq. 4.122, derived again in §4.6.2.6 as MAP with a uniform prior.</span></div></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="block quiz"><h3 class="blabel"><span class="tag">Check yourself</span>Bernoulli likelihood</h3><div class="quizbox" data-quiz="bern"></div></div>
+</section>
+
+<!-- ============ 4.6.2.2 Binomial likelihood ============ -->
+<section class="sec" id="binom">
+  <div class="sec-head"><span class="secnum">§4.6.2.2</span><h2>Binomial likelihood: same shape, different constant</h2></div>
+  <div class="intro">
+    <p>Sometimes you don't see the sequence, only the number of heads \(y\) in \(N\) trials. Then the likelihood is the binomial (Eq. 4.110):</p>
+    <p>\[p(\D\mid\theta)=\Bin(y\mid N,\theta)=\binom{N}{y}\theta^y(1-\theta)^{N-y}\]</p>
+    <p>The factor \(\binom Ny\) counts the sequences with \(y\) heads. It doesn't involve \(\theta\), so it's a constant you can ignore. This likelihood is <i>proportional</i> to the Bernoulli one in Eq. 4.109, so every inference about \(\theta\) comes out the same.</p>
+  </div>
+
+  <div class="block lv"><h3 class="blabel"><span class="tag">Explain it</span>At your level</h3>
+    <div class="lvcard" data-lv>
+      <div data-l="1">
+        <p class="big">"Seven heads" and "this exact list with seven heads" point to the same coin.</p>
+        <p>If you only hear the total, many lists could have made it. That makes the chance of the total bigger than the chance of one list. But it's bigger by the same amount for every kind of coin, so it doesn't change which coin you think it is.</p>
+      </div>
+      <div data-l="2">
+        <p>\(\binom Ny\) ("N choose y") is the number of different orders that give \(y\) heads. The chance of getting exactly \(y\) heads in any order is (number of orders) × (chance of one order).</p>
+        <p>In the Play box, the right plot shows both likelihood curves. The binomial one is taller by a factor of \(\binom Ny\) everywhere. Tick <b>rescale both to area 1</b> and they become the same curve. The left plot shows where the likelihood comes from: it's the height of the bar at the observed \(y\), as you drag \(\theta\).</p>
+      </div>
+      <div data-l="3">
+        <p>The likelihood is a function of \(\theta\) for fixed data, and it's only defined up to a positive constant as far as inference goes: the posterior \(p(\theta\mid\D)\propto p(\theta)p(\D\mid\theta)\) is unchanged when \(p(\D\mid\theta)\) is multiplied by \(c(\D)>0\). Both models therefore give the same posterior, MAP and MLE.</p>
+        <p>What does change is \(p(\D)\): the binomial marginal likelihood has the extra \(\binom N{N_1}\) (§4.6.2.10). That only matters if you compare the two models, which wouldn't make sense since they describe different data.</p>
+      </div>
+      <div data-l="4">
+        <p>This is an instance of the <b>likelihood principle</b>: inferences should depend on the data only through the likelihood function, up to proportionality. Bayesian inference obeys it automatically. Frequentist p-values don't: "toss until 3 tails" (negative binomial) and "toss 12 times" (binomial) with the same 9H/3T give different p-values but identical posteriors, the classic Lindley–Phillips example.</p>
+        <p>The binomial is the distribution of the sufficient statistic \(N_1\) under the Bernoulli model; by sufficiency the conditional distribution of the sequence given \(N_1\) is uniform over the \(\binom N{N_1}\) arrangements and carries no information about \(\theta\).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block play"><h3 class="blabel"><span class="tag">Play</span>The pmf in y, the likelihood in θ</h3>
+    <div class="panel">
+      <p class="hint"><b>Left:</b> \(\Bin(\cdot\mid N,\theta)\) as a bar chart over the number of heads; the observed \(y\) is highlighted. <b>Right:</b> the same numbers read as a function of \(\theta\). <b>Drag</b> on the right plot to move \(\theta\); the highlighted bar's height is the binomial curve's height at that \(\theta\).</p>
+      <div class="two-even">
+        <div>
+          <div class="ctrl tight"><label for="bi-n">N</label><input type="range" id="bi-n" min="1" max="30" step="1" value="10"><output id="bi-n-o"></output></div>
+          <div class="ctrl tight"><label for="bi-y">observed y</label><input type="range" id="bi-y" min="0" max="10" step="1" value="7"><output id="bi-y-o"></output></div>
+        </div>
+        <div>
+          <div class="ctrl tight"><label for="bi-t">θ</label><input type="range" id="bi-t" min="0" max="1" step="0.01" value="0.5"><output id="bi-t-o"></output></div>
+          <label class="chk"><input type="checkbox" id="bi-norm"> rescale both to area 1</label>
+        </div>
+      </div>
+      <div class="two-even" style="margin-top:10px">
+        <div><p class="cap">Bin(y | N, θ) over y = 0…N</p><svg class="plot" id="bi-pmf" viewBox="0 0 380 260"></svg></div>
+        <div><p class="cap">likelihood as a function of θ</p><svg class="plot drag" id="bi-lik" viewBox="0 0 380 260"></svg>
+          <div class="keyrow"><span><i style="background:var(--c1)"></i>binomial \(\binom Ny\theta^y(1-\theta)^{N-y}\)</span><span><i style="background:var(--ink)"></i>Bernoulli \(\theta^y(1-\theta)^{N-y}\)</span></div></div>
+      </div>
+      <div class="readout" id="bi-stats"></div>
+    </div>
+  </div>
+
+  <div class="block math"><h3 class="blabel"><span class="tag">Math, slowly</span>Eq. 4.110</h3>
+    <div class="mathcard">
+      <ol class="steps">
+        <li><div>\(\Bin(y\mid N,\theta)=\binom Ny\theta^y(1-\theta)^{N-y}\), with \(\binom Ny=\frac{N!}{y!(N-y)!}\). (Eq. 4.110)</div></li>
+        <li><div>As a function of \(\theta\): \(\Bin(y\mid N,\theta)=\underbrace{\tbinom Ny}_{\text{no }\theta}\cdot\underbrace{\theta^{y}(1-\theta)^{N-y}}_{\text{Eq. 4.109 with }N_1=y}\).</div></li>
+        <li><div>Posterior: \(p(\theta\mid\D)=\dfrac{p(\theta)\binom Ny\theta^y(1-\theta)^{N-y}}{\int p(\theta')\binom Ny\theta'^y(1-\theta')^{N-y}d\theta'}\). <span class="why">\(\binom Ny\) cancels top and bottom.</span></div></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="block quiz"><h3 class="blabel"><span class="tag">Check yourself</span>Binomial likelihood</h3><div class="quizbox" data-quiz="binom"></div></div>
+</section>
+
+<!-- ============ 4.6.2.3 Prior ============ -->
+<section class="sec" id="prior">
+  <div class="sec-head"><span class="secnum">§4.6.2.3</span><h2>The beta prior: a belief worth some imaginary coin tosses</h2></div>
+  <div class="intro">
+    <p>For the posterior to stay in the prior's family, the prior should look like the likelihood: a power of \(\theta\) times a power of \(1-\theta\) (Eq. 4.111):</p>
+    <p>\[p(\theta)\propto\theta^{\ap-1}(1-\theta)^{\bp-1}\propto\Beta(\theta\mid\ap,\bp)\]</p>
+    <p>That's the pdf of the <b>beta distribution</b> (§2.7.4), \(\Beta(\theta\mid a,b)=\frac{1}{B(a,b)}\theta^{a-1}(1-\theta)^{b-1}\), where \(B(a,b)=\frac{\Gamma(a)\Gamma(b)}{\Gamma(a+b)}\) is the beta function. Its mean is \(\frac{a}{a+b}\); for \(a,b>1\) its mode is \(\frac{a-1}{a+b-2}\).</p>
+  </div>
+
+  <div class="block lv"><h3 class="blabel"><span class="tag">Explain it</span>At your level</h3>
+    <div class="lvcard" data-lv>
+      <div data-l="1">
+        <p class="big">A beta curve is a hill that says where you think the coin's "heads chance" is.</p>
+        <p>A tall, skinny hill in the middle means "I'm pretty sure it's fair." A flat line means "I have no idea." A hill leaning right means "I think it likes heads."</p>
+        <p>The two knobs, a and b, are like pretend coin flips you already saw: a pretend heads and b pretend tails. More pretend flips make a skinnier hill.</p>
+      </div>
+      <div data-l="2">
+        <p>The beta distribution lives on [0, 1], exactly where a probability lives. Two positive numbers control it:</p>
+        <ul><li>The ratio \(a/(a+b)\) sets the center (the mean).</li><li>The total \(a+b\) sets how confident it is. Bigger total, narrower curve.</li></ul>
+        <p>So Beta(2, 2) is a gentle hump at 0.5, Beta(20, 20) a sharp spike at 0.5, Beta(30, 10) a spike near 0.75, and Beta(1, 1) is flat. When \(a\) or \(b\) is below 1 the curve shoots up at the edges: "the coin is probably very biased, one way or the other."</p>
+      </div>
+      <div data-l="3">
+        <p>\(\Beta(\theta\mid a,b)=\theta^{a-1}(1-\theta)^{b-1}/B(a,b)\) with mean \(\frac a{a+b}\), mode \(\frac{a-1}{a+b-2}\) (if \(a,b>1\)), variance \(\frac{ab}{(a+b)^2(a+b+1)}\).</p>
+        <p>The kernel \(\theta^{a-1}(1-\theta)^{b-1}\) has the same form as the likelihood \(\theta^{N_1}(1-\theta)^{N_0}\) with \(N_1\leftrightarrow a-1\), \(N_0\leftrightarrow b-1\). That's why the hyper-parameters act like counts (§4.6.2.4) and why \(\Np=\ap+\bp\) is the prior's <b>equivalent sample size</b>.</p>
+        <p>Equivalent parameterization: mean \(m=\ap/\Np\) and strength \(\Np\), so \(\ap=m\Np\), \(\bp=(1-m)\Np\). §4.6.2.7 uses this.</p>
+      </div>
+      <div data-l="4">
+        <p>Whether \(\ap,\bp\) map to "\(\ap\)" or "\(\ap-1\)" pseudo-counts depends on whether you read the prior's mean or its mode: Beta(1, 1) is "zero prior observations" as a likelihood but "two observations" in the posterior mean (Laplace's rule). Neither is canonical; the parameterization is a convention.</p>
+        <p>Common "uninformative" choices disagree: Beta(1, 1) (Bayes–Laplace), Beta(½, ½) (Jeffreys, invariant under reparameterization, from \(\sqrt{I(\theta)}\propto\theta^{-1/2}(1-\theta)^{-1/2}\)), and the improper Beta(0, 0) (Haldane, uniform on the log-odds), whose posterior mean is the MLE.</p>
+        <p>Elicitation in practice: ask for a best guess and an "equivalent number of tosses", or match two quantiles numerically.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block play"><h3 class="blabel"><span class="tag">Play</span>Shape a beta prior</h3>
+    <div class="panel">
+      <p class="hint">Move \(a\) and \(b\), or pick a preset. The dashed coins are the prior's <b>pseudo counts</b>: the beta prior acts like \(a\) heads and \(b\) tails you saw before collecting any data (rounded to whole coins for the picture).</p>
+      <div class="presets" id="pr-pre">
+        <button data-a="1" data-b="1">Beta(1, 1) uniform</button><button data-a="2" data-b="2">Beta(2, 2)</button><button data-a="0.5" data-b="0.5">Beta(½, ½) Jeffreys</button><button data-a="20" data-b="20">Beta(20, 20)</button><button data-a="30" data-b="10">Beta(30, 10)</button><button data-a="5" data-b="1">Beta(5, 1)</button><button data-a="0.3" data-b="3">Beta(0.3, 3)</button>
+      </div>
+      <div class="two" style="margin-top:6px">
+        <div><svg class="plot" id="pr-plot" viewBox="0 0 440 270" aria-label="Beta density"></svg></div>
+        <div>
+          <div class="ctrl"><label for="pr-a">a (pseudo heads)</label><input type="range" id="pr-a" min="0.1" max="40" step="0.1" value="2"><output id="pr-a-o"></output></div>
+          <div class="ctrl"><label for="pr-b">b (pseudo tails)</label><input type="range" id="pr-b" min="0.1" max="40" step="0.1" value="2"><output id="pr-b-o"></output></div>
+          <div class="readout" id="pr-stats"></div>
+          <div class="coins" id="pr-coins"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block math"><h3 class="blabel"><span class="tag">Math, slowly</span>Eq. 4.111 and the beta pdf</h3>
+    <div class="mathcard">
+      <ol class="steps">
+        <li><div>Want: prior \(\times\) \(\theta^{N_1}(1-\theta)^{N_0}\) has the prior's form. Try \(p(\theta)\propto\theta^{\ap-1}(1-\theta)^{\bp-1}\). (Eq. 4.111)</div></li>
+        <li><div>Normalize: \(\int_0^1\theta^{a-1}(1-\theta)^{b-1}d\theta=B(a,b)=\dfrac{\Gamma(a)\Gamma(b)}{\Gamma(a+b)}\). <span class="why">For integers, \(\Gamma(n)=(n-1)!\), so \(B(2,2)=\frac{1!\,1!}{3!}=\frac16\) and Beta(2, 2) \(=6\theta(1-\theta)\).</span></div></li>
+        <li><div>Moments: \(\E[\theta]=\dfrac a{a+b}\), \(\V[\theta]=\dfrac{ab}{(a+b)^2(a+b+1)}\), mode \(=\dfrac{a-1}{a+b-2}\) for \(a,b>1\).</div></li>
+        <li><div>\(a=b=1\): \(\Beta(\theta\mid1,1)\propto\theta^0(1-\theta)^0=\text{Unif}(\theta\mid0,1)\). (Eq. 4.115)</div></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="block quiz"><h3 class="blabel"><span class="tag">Check yourself</span>The beta prior</h3><div class="quizbox" data-quiz="prior"></div></div>
+</section>
+
+<!-- ============ 4.6.2.4 Posterior ============ -->
+<section class="sec" id="post">
+  <div class="sec-head"><span class="secnum">§4.6.2.4</span><h2>The posterior: add observed counts to pseudo counts</h2></div>
+  <div class="intro">
+    <p>Multiply the Bernoulli likelihood (Eq. 4.109) by the beta prior and add exponents (Eqs. 4.112–4.114):</p>
+    <p>\[\begin{aligned}p(\theta\mid\D)&\propto\theta^{N_1}(1-\theta)^{N_0}\,\theta^{\ap-1}(1-\theta)^{\bp-1}\\&\propto\Beta(\theta\mid\ap+N_1,\ \bp+N_0)=\Beta(\theta\mid\aq,\bq)\end{aligned}\]</p>
+    <p>with \(\aq\triangleq\ap+N_1\) and \(\bq\triangleq\bp+N_0\). The posterior has the same form as the prior, so the beta is <b>conjugate</b> to the Bernoulli likelihood. The prior's parameters are called <b>hyper-parameters</b>; they play the same role as the sufficient statistics, so they're also called <b>pseudo counts</b>. Updating is just: <b>observed counts + pseudo counts</b>. The prior's strength is \(\Np=\ap+\bp\), its <b>equivalent sample size</b>, the counterpart of the real sample size \(N=N_0+N_1\).</p>
+  </div>
+
+  <div class="block lv"><h3 class="blabel"><span class="tag">Explain it</span>At your level</h3>
+    <div class="lvcard" data-lv>
+      <div data-l="1">
+        <p class="big">Keep a tally. Every heads adds one to the heads pile, every tails adds one to the tails pile.</p>
+        <p>You start with some pretend flips (your hunch). Then each real flip goes on the pile too. The hill showing your belief moves toward the side with more flips and gets skinnier as the piles grow.</p>
+        <p>Press <b>Flip</b> a bunch of times in the Play box and watch the hill zero in on the coin's secret number.</p>
+      </div>
+      <div data-l="2">
+        <p>Prior Beta(\(a, b\)) plus \(N_1\) heads and \(N_0\) tails gives posterior Beta(\(a+N_1,\ b+N_0\)). That's the whole update.</p>
+        <p>It works one flip at a time too: after each flip, today's posterior becomes tomorrow's prior. A heads turns Beta(\(a, b\)) into Beta(\(a+1, b\)); a tails into Beta(\(a, b+1\)). Doing it flip by flip or all at once gives the same answer.</p>
+        <p>The bar under the plot shows where the posterior's counts come from: pseudo counts from the prior (pale) and real counts from the data (solid). Watch the data take over.</p>
+      </div>
+      <div data-l="3">
+        <p>Eq. 4.112 → 4.113: \(\theta^{N_1+\ap-1}(1-\theta)^{N_0+\bp-1}\) is an unnormalized \(\Beta(\ap+N_1,\bp+N_0)\), and the normalizer must be \(B(\aq,\bq)\) because the posterior integrates to 1.</p>
+        <p>Sequential updating is consistent with batch updating because the likelihood factorizes: \(p(\theta\mid y_{1:t})\propto p(\theta\mid y_{1:t-1})\,p(y_t\mid\theta)\). Order and grouping don't matter.</p>
+        <p>The posterior strength is \(\Nq=\aq+\bq=\Np+N\): prior and data contribute additively, so with \(N\gg\Np\) the prior is washed out.</p>
+      </div>
+      <div data-l="4">
+        <p>Pseudo-count additivity is the conjugate-exponential-family update \(\boldsymbol\tau\leftarrow\boldsymbol\tau+\sum\mathcal T(y_n)\), \(\nu\leftarrow\nu+N\). It makes online/streaming inference O(1) per observation, and federated aggregation trivially exact (sum the counts).</p>
+        <p>Posterior consistency: for any prior with positive density near \(\theta_0\), \(p(\theta\mid\D)\) concentrates at \(\theta_0\) (Doob; Bernstein–von Mises gives asymptotic normality \(\mathcal N(\hat\theta,\hat\theta(1-\hat\theta)/N)\)). A prior with zero mass near \(\theta_0\) can never recover (Cromwell's rule).</p>
+        <p>For non-stationary coins, exponential forgetting \(\ap_t=\lambda\aq_{t-1}+\dots\) keeps the effective sample size bounded, used in Thompson-sampling bandits with drift.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block play"><h3 class="blabel"><span class="tag">Play</span>Sequential updating, one flip at a time</h3>
+    <div class="panel">
+      <p class="hint">Set a prior, then flip a coin with hidden bias (click the blurred value to reveal it). Faded blue curves are earlier posteriors: each one was the prior for the next flip. The chain below records the update \(\Beta(a,b)\to\Beta(a+1,b)\) or \(\Beta(a,b+1)\).</p>
+      <div class="btns" style="margin-top:0">
+        <button class="b pri" id="po-f1">Flip once</button><button class="b" id="po-f10">Flip 10</button><button class="b" id="po-f100">Flip 100</button><span class="sep"></span>
+        <button class="b" id="po-h">+ H</button><button class="b" id="po-t">+ T</button><span class="sep"></span><button class="b" id="po-undo">Undo</button><button class="b" id="po-new">New coin</button><button class="b" id="po-clr">Clear data</button>
+      </div>
+      <div class="two" style="margin-top:12px">
+        <div><svg class="plot" id="po-plot" viewBox="0 0 440 280" aria-label="Prior and posterior beta densities"></svg>
+          <div class="stack" id="po-stack"></div><div class="stacklab" id="po-stacklab"></div></div>
+        <div>
+          <div class="ctrl"><label for="po-a">prior a</label><input type="range" id="po-a" min="0.5" max="30" step="0.5" value="2"><output id="po-a-o"></output></div>
+          <div class="ctrl"><label for="po-b">prior b</label><input type="range" id="po-b" min="0.5" max="30" step="0.5" value="2"><output id="po-b-o"></output></div>
+          <div class="readout" id="po-stats"></div>
+          <div class="chain" id="po-chain"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block math"><h3 class="blabel"><span class="tag">Math, slowly</span>Eqs. 4.112–4.114</h3>
+    <div class="mathcard">
+      <ol class="steps">
+        <li><div>\(p(\theta\mid\D)\propto\underbrace{\theta^{N_1}(1-\theta)^{N_0}}_{\text{likelihood}}\ \underbrace{\theta^{\ap-1}(1-\theta)^{\bp-1}}_{\text{prior}}\). (Eq. 4.112)</div></li>
+        <li><div>Add exponents: \(=\theta^{\ap+N_1-1}(1-\theta)^{\bp+N_0-1}\propto\Beta(\theta\mid\ap+N_1,\bp+N_0)\). (Eq. 4.113)</div></li>
+        <li><div>Name the new parameters: \(\aq\triangleq\ap+N_1\), \(\bq\triangleq\bp+N_0\), so \(p(\theta\mid\D)=\Beta(\theta\mid\aq,\bq)\). (Eq. 4.114) <span class="why">"=" rather than "∝" because a density of the beta form must have normalizer \(B(\aq,\bq)\).</span></div></li>
+        <li><div>Strengths add: \(\Nq=\aq+\bq=\Np+N\), with \(\Np=\ap+\bp\) the prior's equivalent sample size.</div></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="block quiz"><h3 class="blabel"><span class="tag">Check yourself</span>Posterior updating</h3><div class="quizbox" data-quiz="post"></div></div>
+</section>
+
+<!-- ============ 4.6.2.5 Example ============ -->
+<section class="sec" id="example">
+  <div class="sec-head"><span class="secnum">§4.6.2.5</span><h2>Example: Fig. 4.10, a compromise between prior and likelihood</h2></div>
+  <div class="intro">
+    <p>Set \(\ap=\bp=2\). That's like saying we've already seen two heads and two tails: a very weak preference for \(\theta=0.5\). Now observe \(N_1=4\), \(N_0=1\). The posterior \(\Beta(6,3)\) is a <b>compromise</b> between the prior (red) and the likelihood (black) (Fig. 4.10a).</p>
+    <p>Set \(\ap=\bp=1\) instead and the prior is uniform, \(p(\theta)=\Beta(\theta\mid1,1)\propto\theta^0(1-\theta)^0=\text{Unif}(\theta\mid0,1)\) (Eq. 4.115). The posterior \(\Beta(5,2)\) then has <b>exactly the same shape as the likelihood</b>, because the prior was "uninformative" (Fig. 4.10b).</p>
+  </div>
+
+  <div class="block lv"><h3 class="blabel"><span class="tag">Explain it</span>At your level</h3>
+    <div class="lvcard" data-lv>
+      <div data-l="1">
+        <p class="big">If you had a hunch, your answer lands between your hunch and what you saw. If you had no hunch, your answer is just what you saw.</p>
+        <p>On the left, the red hill (the hunch "probably fair") pulls the blue answer a bit toward the middle. On the right, the red line is flat (no hunch), so the blue answer has exactly the shape of the black "what I saw" curve.</p>
+      </div>
+      <div data-l="2">
+        <p>Each panel shows three curves: the prior (red), the likelihood \(\theta^4(1-\theta)\) (black, read on the right-hand axis, because its values are small), and the posterior (blue). The posterior peaks between the prior's peak (0.5) and the likelihood's peak (4/5 = 0.8) on the left, and exactly at 0.8 on the right.</p>
+        <p>Tick <b>overlay rescaled likelihood</b>: in panel (b) the dashed curve sits exactly on the blue one. In panel (a) it doesn't, because the prior reshaped it.</p>
+      </div>
+      <div data-l="3">
+        <p>(a) \(\Beta(2,2)\) prior, posterior \(\Beta(2+4,\,2+1)=\Beta(6,3)\): mode \(5/7\approx0.714\), mean \(6/9\approx0.667\). (b) \(\Beta(1,1)\), posterior \(\Beta(5,2)\): mode \(4/5=0.8\) = MLE, mean \(5/7\approx0.714\).</p>
+        <p>With a uniform prior, \(p(\theta\mid\D)=p(\D\mid\theta)/p(\D)\): the posterior is the likelihood divided by a constant. Here \(p(\D)=B(5,2)/B(1,1)=1/30\), so the posterior is \(30\,\theta^4(1-\theta)\); the ratio of the blue to the black curve is 30 everywhere.</p>
+      </div>
+      <div data-l="4">
+        <p>"Uninformative" is parameterization-dependent: uniform on \(\theta\) is not uniform on \(\operatorname{logit}\theta\). The flat prior here is informative about the log-odds (it puts little mass on extreme odds); Jeffreys' Beta(½, ½) is the reparameterization-invariant choice.</p>
+        <p>With \(N=5\), the prior's equivalent sample size (4 in (a), 2 in (b)) is comparable to the data, which is why the panels differ visibly. Raise \(N_1,N_0\) proportionally and both posteriors converge; the KL between them decays like \(O(1/N)\).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block play"><h3 class="blabel"><span class="tag">Play</span>Fig. 4.10, live</h3>
+    <div class="panel">
+      <p class="hint">Both panels share the data. Panel (a)'s prior is adjustable (book: Beta(2, 2)); panel (b) is always uniform. The likelihood \(\theta^{N_1}(1-\theta)^{N_0}\) is on the right-hand axis, as in the book.</p>
+      <div class="two-even">
+        <div>
+          <div class="ctrl tight"><label for="ex-n1">N₁</label><input type="range" id="ex-n1" min="0" max="30" step="1" value="4"><output id="ex-n1-o"></output></div>
+          <div class="ctrl tight"><label for="ex-n0">N₀</label><input type="range" id="ex-n0" min="0" max="30" step="1" value="1"><output id="ex-n0-o"></output></div>
+        </div>
+        <div>
+          <div class="ctrl tight"><label for="ex-a">(a) prior a</label><input type="range" id="ex-a" min="0.5" max="20" step="0.5" value="2"><output id="ex-a-o"></output></div>
+          <div class="ctrl tight"><label for="ex-b">(a) prior b</label><input type="range" id="ex-b" min="0.5" max="20" step="0.5" value="2"><output id="ex-b-o"></output></div>
+        </div>
+      </div>
+      <div class="btns"><button class="b" id="ex-book">Book values (N₁ = 4, N₀ = 1, Beta(2, 2))</button><label class="chk"><input type="checkbox" id="ex-ov"> overlay rescaled likelihood</label></div>
+      <div class="two-even" style="margin-top:12px">
+        <div><p class="cap" id="ex-cap-a">(a)</p><svg class="plot" id="ex-a-plot" viewBox="0 0 380 270"></svg><div class="readout" id="ex-a-stats"></div></div>
+        <div><p class="cap" id="ex-cap-b">(b)</p><svg class="plot" id="ex-b-plot" viewBox="0 0 380 270"></svg><div class="readout" id="ex-b-stats"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block math"><h3 class="blabel"><span class="tag">Math, slowly</span>The two panels of Fig. 4.10</h3>
+    <div class="mathcard">
+      <ol class="steps">
+        <li><div>(a) \(\Beta(2,2)\) prior \(=6\theta(1-\theta)\). Posterior \(\Beta(6,3)\propto\theta^5(1-\theta)^2\). <span class="why">Its peak at \(5/7\) is between the prior's 0.5 and the likelihood's 0.8.</span></div></li>
+        <li><div>(b) \(\Beta(1,1)\) prior \(=1\). Posterior \(\Beta(5,2)\propto\theta^4(1-\theta)^1\), exactly the likelihood's kernel. (Eq. 4.115)</div></li>
+        <li><div>The constant: \(\Beta(\theta\mid5,2)=\frac{1}{B(5,2)}\theta^4(1-\theta)\), \(B(5,2)=\frac{4!\,1!}{6!}=\frac1{30}\). <span class="why">So in (b) the posterior's height is 30 times the likelihood's, and the peak of the likelihood is \(0.8^4\cdot0.2=0.0819\), matching the book's right axis.</span></div></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="block quiz"><h3 class="blabel"><span class="tag">Check yourself</span>Fig. 4.10</h3><div class="quizbox" data-quiz="example"></div></div>
+</section>
+
+<!-- ============ 4.6.2.6 MAP ============ -->
+<section class="sec" id="map">
+  <div class="sec-head"><span class="secnum">§4.6.2.6</span><h2>Posterior mode (MAP): add-one smoothing falls out</h2></div>
+  <div class="intro">
+    <p>The most probable parameter value is the <b>MAP estimate</b>: \(\hat\theta_{\text{map}}=\arg\max_\theta p(\theta\mid\D)=\arg\max_\theta\log p(\theta)+\log p(\D\mid\theta)\) (Eqs. 4.116–4.118). Calculus gives (Eq. 4.119)</p>
+    <p>\[\hat\theta_{\text{map}}=\frac{\ap+N_1-1}{\ap+N_1-1+\bp+N_0-1}\]</p>
+    <p>With a \(\Beta(2,2)\) prior this is <b>add-one smoothing</b>, \(\hat\theta_{\text{map}}=\frac{N_1+1}{N+2}\) (Eq. 4.120). With a uniform prior, \(\log p(\theta)=0\) and MAP becomes the MLE, \(\hat\theta_{\text{mle}}=\frac{N_1}{N}\) (Eqs. 4.121–4.122). If \(N_1=0\) the MLE says heads will never happen, \(p(Y=1)=0\): a very extreme estimate, likely due to insufficient data. Fix it with a stronger prior (MAP) or by marginalizing \(\theta\) out (§4.6.2.9).</p>
+  </div>
+
+  <div class="block lv"><h3 class="blabel"><span class="tag">Explain it</span>At your level</h3>
+    <div class="lvcard" data-lv>
+      <div data-l="1">
+        <p class="big">If you've never seen a black swan, does that mean they don't exist?</p>
+        <p>You've seen 5 white swans. "No black swans, ever!" is too sure. A wiser guess pretends you also saw one of each kind before you started: now it's 6 white and 1 black out of 7, so black swans are rare but possible.</p>
+        <p>That "pretend you saw one of each" trick is called <b>add-one smoothing</b>, and it's exactly what a Beta(2, 2) prior does.</p>
+      </div>
+      <div data-l="2">
+        <p>The MAP estimate is the top of the posterior hill. Logs turn the product prior × likelihood into a sum, so the top of the posterior is the top of (log prior + log likelihood). In the Play box, the red and black curves add up to the blue curve, and the dot marks its highest point.</p>
+        <p>The formula is just "fraction of heads", with \(a-1\) extra heads and \(b-1\) extra tails mixed in. Beta(2, 2) adds one of each: \((N_1+1)/(N+2)\). Beta(1, 1) adds nothing: \(N_1/N\), the MLE.</p>
+        <p>Try the <b>N₁ = 0</b> preset: the MLE says 0, MAP with Beta(2, 2) says \(1/(N+2)\).</p>
+      </div>
+      <div data-l="3">
+        <p>\(\frac{d}{d\theta}\big[(\aq-1)\log\theta+(\bq-1)\log(1-\theta)\big]=\frac{\aq-1}\theta-\frac{\bq-1}{1-\theta}=0\Rightarrow\hat\theta_{\text{map}}=\frac{\aq-1}{\aq+\bq-2}\), which is Eq. 4.119. It's a maximum when \(\aq,\bq>1\) (concave log posterior).</p>
+        <p>If \(\aq<1\) or \(\bq<1\) the density is unbounded at an edge and the "mode" is 0 or 1; the formula doesn't apply. The readout flags this.</p>
+        <p>§4.5.1 obtained add-one smoothing from MAP with Beta(2, 2); §4.6.2.9 gets the same number from the posterior predictive with a uniform prior.</p>
+      </div>
+      <div data-l="4">
+        <p>MAP is not invariant to reparameterization: the mode of \(p(\theta\mid\D)\) and the mode of \(p(\operatorname{logit}\theta\mid\D)\) differ by the Jacobian, \(\frac{\aq}{\aq+\bq}\) vs \(\frac{\aq-1}{\aq+\bq-2}\). (The logit-space mode maps back to the posterior <i>mean</i>.) Decision-theoretically, MAP is the Bayes estimator under 0–1 loss, which is degenerate for continuous \(\theta\).</p>
+        <p>Add-one (Laplace) smoothing over-smooths with large vocabularies; Lidstone (add-\(\epsilon\)), Good–Turing and Kneser–Ney do better for language models. In the beta-binomial view, add-\(\epsilon\) is a \(\Beta(1+\epsilon,1+\epsilon)\) prior in MAP or a \(\Beta(\epsilon,\epsilon)\) prior in the predictive.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block play"><h3 class="blabel"><span class="tag">Play</span>Log prior + log likelihood = log posterior</h3>
+    <div class="panel">
+      <p class="hint"><b>Left:</b> Eq. 4.118. Each curve is shifted so its maximum is 0 (constants don't move an argmax). The blue sum peaks at \(\hat\theta_{\text{map}}\). <b>Right:</b> the posterior with MAP, mean and MLE marked.</p>
+      <div class="presets" id="mp-pre">
+        <button data-a="2" data-b="2" data-n1="4" data-n0="1">Beta(2, 2): add-one</button><button data-a="1" data-b="1" data-n1="4" data-n0="1">Beta(1, 1): MAP = MLE</button><button data-a="2" data-b="2" data-n1="0" data-n0="5">N₁ = 0 (black swan)</button><button data-a="1" data-b="1" data-n1="3" data-n0="0">3 heads in a row, uniform</button><button data-a="10" data-b="10" data-n1="3" data-n0="0">3 heads, strong prior</button><button data-a="0.5" data-b="0.5" data-n1="0" data-n0="3">Jeffreys, N₁ = 0</button>
+      </div>
+      <div class="two-even">
+        <div>
+          <div class="ctrl tight"><label for="mp-a">prior a</label><input type="range" id="mp-a" min="0.5" max="20" step="0.5" value="2"><output id="mp-a-o"></output></div>
+          <div class="ctrl tight"><label for="mp-b">prior b</label><input type="range" id="mp-b" min="0.5" max="20" step="0.5" value="2"><output id="mp-b-o"></output></div>
+        </div>
+        <div>
+          <div class="ctrl tight"><label for="mp-n1">N₁</label><input type="range" id="mp-n1" min="0" max="30" step="1" value="4"><output id="mp-n1-o"></output></div>
+          <div class="ctrl tight"><label for="mp-n0">N₀</label><input type="range" id="mp-n0" min="0" max="30" step="1" value="1"><output id="mp-n0-o"></output></div>
+        </div>
+      </div>
+      <div class="two-even" style="margin-top:10px">
+        <div><p class="cap">log p(θ) + log p(D | θ), each shifted to max 0</p><svg class="plot" id="mp-log" viewBox="0 0 380 270"></svg>
+          <div class="keyrow"><span><i style="background:var(--c0)"></i>log prior</span><span><i style="background:var(--ink)"></i>log likelihood</span><span><i style="background:var(--c1)"></i>log posterior (sum)</span></div></div>
+        <div><p class="cap">posterior Beta(a′, b′)</p><svg class="plot" id="mp-post" viewBox="0 0 380 270"></svg>
+          <div class="keyrow"><span><i class="c" style="background:var(--c1)"></i>MAP</span><span><i class="c" style="background:var(--mi)"></i>mean</span><span><i class="h" style="color:var(--ink)"></i>MLE</span></div></div>
+      </div>
+      <div class="big-eq" id="mp-eq"></div>
+    </div>
+  </div>
+
+  <div class="block math"><h3 class="blabel"><span class="tag">Math, slowly</span>Eqs. 4.116–4.122</h3>
+    <div class="mathcard">
+      <ol class="steps">
+        <li><div>\(\hat\theta_{\text{map}}=\arg\max_\theta p(\theta\mid\D)=\arg\max_\theta\log p(\theta\mid\D)=\arg\max_\theta\log p(\theta)+\log p(\D\mid\theta)\). (Eqs. 4.116–4.118) <span class="why">log is increasing, and \(-\log p(\D)\) is a constant.</span></div></li>
+        <li><div>For the beta posterior, \(\log p(\theta\mid\D)=(\aq-1)\log\theta+(\bq-1)\log(1-\theta)+\text{const}\).</div></li>
+        <li><div>Derivative to 0: \(\dfrac{\aq-1}{\theta}=\dfrac{\bq-1}{1-\theta}\Rightarrow\hat\theta_{\text{map}}=\dfrac{\ap+N_1-1}{\ap+N_1-1+\bp+N_0-1}\). (Eq. 4.119)</div></li>
+        <li><div>\(\ap=\bp=2\): \(\hat\theta_{\text{map}}=\dfrac{N_1+1}{N_1+1+N_0+1}=\dfrac{N_1+1}{N+2}\). (Eq. 4.120, add-one smoothing)</div></li>
+        <li><div>\(\ap=\bp=1\): \(\log p(\theta)=0\), so \(\hat\theta_{\text{map}}=\hat\theta_{\text{mle}}=\arg\max_\theta\log p(\D\mid\theta)=\dfrac{N_1}{N_1+N_0}=\dfrac{N_1}{N}\). (Eqs. 4.121–4.122)</div></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="block quiz"><h3 class="blabel"><span class="tag">Check yourself</span>MAP and MLE</h3><div class="quizbox" data-quiz="map"></div></div>
+</section>
+
+<!-- ============ 4.6.2.7 Posterior mean ============ -->
+<section class="sec" id="mean">
+  <div class="sec-head"><span class="secnum">§4.6.2.7</span><h2>Posterior mean: a weighted average of prior mean and MLE</h2></div>
+  <div class="intro">
+    <p>The mode is a single point and can be a poor summary. The <b>posterior mean</b> integrates over the whole posterior, so it's more robust. For \(\Beta(\theta\mid\aq,\bq)\) (Eq. 4.123):</p>
+    <p>\[\bar\theta\triangleq\E[\theta\mid\D]=\frac{\aq}{\bq+\aq}=\frac{\aq}{\Nq},\qquad \Nq=\bq+\aq\ \text{(posterior strength)}\]</p>
+    <p>It is a <b>convex combination</b> of the prior mean \(m=\ap/\Np\) and the MLE \(N_1/N\) (Eq. 4.124):</p>
+    <p>\[\begin{aligned}\E[\theta\mid\D]&=\frac{\Np m+N_1}{N+\Np}=\frac{\Np}{N+\Np}m+\frac{N}{N+\Np}\frac{N_1}{N}\\&=\lambda m+(1-\lambda)\hat\theta_{\text{mle}},\qquad\lambda=\frac{\Np}{\Nq}\end{aligned}\]</p>
+    <p>\(\lambda\) is the ratio of the prior's to the posterior's equivalent sample size. The weaker the prior, the smaller \(\lambda\) and the closer the posterior mean is to the MLE.</p>
+  </div>
+
+  <div class="block lv"><h3 class="blabel"><span class="tag">Explain it</span>At your level</h3>
+    <div class="lvcard" data-lv>
+      <div data-l="1">
+        <p class="big">It's a tug of war between your hunch and the flips.</p>
+        <p>Your hunch has some "pretend flips," the data has real flips. Whoever has more flips pulls harder. At first your hunch wins, but after lots of real flips, the data wins.</p>
+      </div>
+      <div data-l="2">
+        <p>The posterior mean is a weighted average: \(\lambda\times\)(prior guess) \(+\ (1-\lambda)\times\)(fraction of heads). The weight on the prior is \(\lambda=\frac{\text{pretend flips}}{\text{pretend flips}+\text{real flips}}\).</p>
+        <p>Example: prior Beta(2, 2) (mean 0.5, worth 4 flips) and 4 heads out of 5. \(\lambda=4/9\), so the mean is \(\frac49\cdot0.5+\frac59\cdot0.8=0.667=6/9\). Move the sliders and watch the blue dot slide along the rope between red (prior) and black (data).</p>
+      </div>
+      <div data-l="3">
+        <p>Eq. 4.124 rewrites \(\frac{\ap+N_1}{\ap+N_1+\bp+N_0}\) using \(\ap=\Np m\). The weight \(\lambda=\Np/(\Np+N)\to0\) as \(N\to\infty\), so the posterior mean is consistent; for finite \(N\) it shrinks the MLE toward \(m\).</p>
+        <p>Mean vs mode: \(\frac{\aq}{\aq+\bq}\) vs \(\frac{\aq-1}{\aq+\bq-2}\). The mean is always pulled toward 0.5 relative to the mode, and it exists and lies strictly inside (0, 1) even when \(N_1=0\), unlike the MLE.</p>
+        <p>The right plot shows the "shrinkage path": the posterior mean as \(N\) grows with the observed fraction fixed.</p>
+      </div>
+      <div data-l="4">
+        <p>The posterior mean is the Bayes estimator under squared loss. Its frequentist MSE is \(\lambda^2(m-\theta)^2+(1-\lambda)^2\theta(1-\theta)/N\): bias traded for variance. With \(\ap=\bp=\sqrt N/2\) the MSE becomes constant in \(\theta\), the minimax estimator \(\frac{N_1+\sqrt N/2}{N+\sqrt N}\).</p>
+        <p>Linear shrinkage toward \(m\) is the binomial analogue of James–Stein; choosing \(m,\Np\) from many related coins (empirical Bayes, §4.6.5.3) is how baseball batting averages or click-through rates are shrunk in practice.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block play"><h3 class="blabel"><span class="tag">Play</span>Tug of war: prior mean vs MLE</h3>
+    <div class="panel">
+      <p class="hint">Set the prior by its mean \(m\) and strength \(\Np\) (\(a=m\Np\), \(b=(1-m)\Np\)), and the data by \(N\) and the observed fraction of heads. The rope shows Eq. 4.124: the blue posterior mean sits a fraction \(1-\lambda\) of the way from \(m\) to \(\hat\theta_{\text{mle}}\).</p>
+      <div class="two-even">
+        <div>
+          <div class="ctrl tight"><label for="mn-m">prior mean m</label><input type="range" id="mn-m" min="0.02" max="0.98" step="0.01" value="0.5"><output id="mn-m-o"></output></div>
+          <div class="ctrl tight"><label for="mn-s">strength N̆</label><input type="range" id="mn-s" min="0.5" max="100" step="0.5" value="4"><output id="mn-s-o"></output></div>
+        </div>
+        <div>
+          <div class="ctrl tight"><label for="mn-n">N</label><input type="range" id="mn-n" min="0" max="200" step="1" value="5"><output id="mn-n-o"></output></div>
+          <div class="ctrl tight"><label for="mn-n1">N₁</label><input type="range" id="mn-n1" min="0" max="5" step="1" value="4"><output id="mn-n1-o"></output></div>
+        </div>
+      </div>
+      <svg class="plot" id="mn-rope" viewBox="0 0 760 130" style="margin-top:10px" aria-label="Posterior mean between prior mean and MLE"></svg>
+      <div class="two" style="margin-top:6px">
+        <div><p class="cap">shrinkage path: E[θ | D] as N grows, same fraction of heads</p><svg class="plot" id="mn-path" viewBox="0 0 420 250"></svg></div>
+        <div><div class="readout" id="mn-stats"></div><div class="big-eq" id="mn-eq"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block math"><h3 class="blabel"><span class="tag">Math, slowly</span>Eqs. 4.123–4.124</h3>
+    <div class="mathcard">
+      <ol class="steps">
+        <li><div>Beta mean: \(\E[\theta\mid\D]=\int_0^1\theta\,\Beta(\theta\mid\aq,\bq)d\theta=\dfrac{B(\aq+1,\bq)}{B(\aq,\bq)}=\dfrac{\aq}{\aq+\bq}=\dfrac{\aq}{\Nq}\). (Eq. 4.123) <span class="why">Use \(\Gamma(x+1)=x\Gamma(x)\).</span></div></li>
+        <li><div>Substitute \(\aq=\ap+N_1=\Np m+N_1\) and \(\Nq=\Np+N\): \(\E[\theta\mid\D]=\dfrac{\Np m+N_1}{N+\Np}\).</div></li>
+        <li><div>Split the fraction: \(=\dfrac{\Np}{N+\Np}\,m+\dfrac{N}{N+\Np}\cdot\dfrac{N_1}{N}=\lambda m+(1-\lambda)\hat\theta_{\text{mle}}\), \(\lambda=\dfrac{\Np}{\Nq}\). (Eq. 4.124)</div></li>
+        <li><div>Book example: Beta(2, 2), \(N_1=4,N_0=1\): \(\lambda=\frac49\), \(\E[\theta\mid\D]=\frac49(0.5)+\frac59(0.8)=\frac69\approx0.667\).</div></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="block quiz"><h3 class="blabel"><span class="tag">Check yourself</span>Posterior mean</h3><div class="quizbox" data-quiz="mean"></div></div>
+</section>
+
+<!-- ============ 4.6.2.8 Posterior variance ============ -->
+<section class="sec" id="var">
+  <div class="sec-head"><span class="secnum">§4.6.2.8</span><h2>Posterior variance: uncertainty shrinks like 1/√N</h2></div>
+  <div class="intro">
+    <p>To say how much to trust the estimate, report the <b>standard error</b>, the posterior standard deviation \(\text{se}(\theta)=\sqrt{\V[\theta\mid\D]}\) (Eq. 4.125). For the beta posterior (Eq. 4.126):</p>
+    <p>\[\V[\theta\mid\D]=\frac{\aq\bq}{(\aq+\bq)^2(\aq+\bq+1)}=\E[\theta\mid\D]^2\,\frac{\bq}{\aq(1+\aq+\bq)}\]</p>
+    <p>If \(N\gg\ap+\bp\) this simplifies to \(\V[\theta\mid\D]\approx\frac{N_1N_0}{N^3}=\frac{\hat\theta(1-\hat\theta)}{N}\), with \(\hat\theta\) the MLE (Eq. 4.127), so \(\sigma\approx\sqrt{\hat\theta(1-\hat\theta)/N}\) (Eq. 4.128). Uncertainty goes down at rate \(1/\sqrt N\). It's largest when \(\hat\theta=0.5\) and smallest near 0 or 1: it's easier to be sure a coin is biased than to be sure it's fair.</p>
+  </div>
+
+  <div class="block lv"><h3 class="blabel"><span class="tag">Explain it</span>At your level</h3>
+    <div class="lvcard" data-lv>
+      <div data-l="1">
+        <p class="big">More flips make you surer, but slowly.</p>
+        <p>To be twice as sure, you need four times as many flips. To be ten times as sure, a hundred times as many!</p>
+        <p>And a coin that almost always lands heads is easier to figure out than one that's half and half.</p>
+      </div>
+      <div data-l="2">
+        <p>The standard error is the width of the posterior hill. The Play box shades \(\pm2\) standard errors around the posterior mean. Flip 10, then 100, then 1,000 coins and watch the band shrink.</p>
+        <p>On the right, the log-log plot shows the standard error against \(N\). A straight line with slope \(-\tfrac12\) means \(\text{se}\propto1/\sqrt N\). The dots (exact Eq. 4.126) hug the line (approximation Eq. 4.128) once \(N\) is much bigger than the prior's pseudo counts.</p>
+        <p>The bottom plot shows \(\sqrt{\hat\theta(1-\hat\theta)/N}\) against \(\hat\theta\): highest at 0.5, zero at the ends.</p>
+      </div>
+      <div data-l="3">
+        <p>Beta variance: \(\frac{\aq\bq}{\Nq^2(\Nq+1)}\). With \(\aq\approx N_1\), \(\bq\approx N_0\), \(\Nq\approx N\): \(\frac{N_1N_0}{N^2\cdot N}=\frac{\hat\theta(1-\hat\theta)}N\). That's also the inverse Fisher information \(1/(N\cdot I(\hat\theta))\) and the sampling variance of the MLE, so Bayesian and frequentist error bars agree for large \(N\).</p>
+        <p>The alternate form in Eq. 4.126 follows from \(\E[\theta\mid\D]^2=\aq^2/\Nq^2\): multiply by \(\frac{\bq}{\aq(1+\Nq)}\) to get \(\frac{\aq\bq}{\Nq^2(\Nq+1)}\).</p>
+      </div>
+      <div data-l="4">
+        <p>The approximation fails at the edges: with \(N_1=0\), Eq. 4.128 gives se = 0, a false certainty, while the exact posterior variance \(\frac{\ap(\bp+N)}{(\Np+N)^2(\Np+N+1)}\approx\ap/N^2\) shrinks like \(1/N\), not \(1/\sqrt N\). Wald intervals \(\hat\theta\pm2\,\text{se}\) have notoriously bad coverage near 0 and 1; the Jeffreys interval (Beta(½, ½) posterior quantiles) and Wilson score interval are standard fixes (Brown, Cai and DasGupta 2001).</p>
+        <p>The \(\theta(1-\theta)\) factor is why pollsters quote the worst case \(\pm1/\sqrt N\) (\(2\sqrt{0.25/N}\)) margin of error: ±3.2% for \(N=1000\).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block play"><h3 class="blabel"><span class="tag">Play</span>Watch the error bar shrink</h3>
+    <div class="panel">
+      <p class="hint">Pick a true \(\theta\) and a prior, then flip. <b>Left:</b> the posterior with a \(\pm2\,\text{se}\) band around its mean. <b>Right:</b> se vs \(N\) on log-log axes, exact (Eq. 4.126, dots recorded as data arrive) and the approximation \(\sqrt{\hat\theta(1-\hat\theta)/N}\) evaluated with the true \(\theta\) (line, slope −½).</p>
+      <div class="two-even">
+        <div>
+          <div class="ctrl tight"><label for="va-t">true θ</label><input type="range" id="va-t" min="0.02" max="0.98" step="0.01" value="0.3"><output id="va-t-o"></output></div>
+          <div class="ctrl tight"><label for="va-a">prior a = b</label><input type="range" id="va-a" min="0.5" max="50" step="0.5" value="1"><output id="va-a-o"></output></div>
+        </div>
+        <div class="btns" style="margin-top:0;align-content:flex-start">
+          <button class="b pri" id="va-f10">Flip 10</button><button class="b" id="va-f100">Flip 100</button><button class="b" id="va-f1000">Flip 1,000</button><button class="b" id="va-clr">Clear</button>
+        </div>
+      </div>
+      <div class="two-even" style="margin-top:10px">
+        <div><p class="cap">posterior with ±2 se band</p><svg class="plot" id="va-post" viewBox="0 0 380 250"></svg></div>
+        <div><p class="cap">se vs N (log-log)</p><svg class="plot" id="va-ll" viewBox="0 0 380 250"></svg></div>
+      </div>
+      <div class="two" style="margin-top:10px">
+        <div><p class="cap">approximate se vs θ̂ at the current N (Eq. 4.128)</p><svg class="plot" id="va-th" viewBox="0 0 420 200"></svg></div>
+        <div><div class="readout" id="va-stats"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block math"><h3 class="blabel"><span class="tag">Math, slowly</span>Eqs. 4.125–4.128</h3>
+    <div class="mathcard">
+      <ol class="steps">
+        <li><div>\(\text{se}(\theta)=\sqrt{\V[\theta\mid\D]}\). (Eq. 4.125)</div></li>
+        <li><div>\(\V[\theta\mid\D]=\dfrac{\aq\bq}{(\aq+\bq)^2(\aq+\bq+1)}=\E[\theta\mid\D]^2\dfrac{\bq}{\aq(1+\aq+\bq)}\), with \(\aq=\ap+N_1\), \(\bq=\bp+N_0\). (Eq. 4.126)</div></li>
+        <li><div>If \(N\gg\ap+\bp\): \(\aq\approx N_1\), \(\bq\approx N_0\), \(\aq+\bq+1\approx N\), so \(\V[\theta\mid\D]\approx\dfrac{N_1N_0}{N^3}=\dfrac{\hat\theta(1-\hat\theta)}{N}\). (Eq. 4.127)</div></li>
+        <li><div>\(\sigma=\sqrt{\V[\theta\mid\D]}\approx\sqrt{\dfrac{\hat\theta(1-\hat\theta)}{N}}\). (Eq. 4.128) <span class="why">Quadruple \(N\) to halve \(\sigma\). Max at \(\hat\theta=0.5\): \(\sigma\approx\frac1{2\sqrt N}\).</span></div></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="block quiz"><h3 class="blabel"><span class="tag">Check yourself</span>Posterior variance</h3><div class="quizbox" data-quiz="var"></div></div>
+</section>
+
+<!-- ============ 4.6.2.9 Posterior predictive ============ -->
+<section class="sec" id="pred">
+  <div class="sec-head"><span class="secnum">§4.6.2.9</span><h2>Posterior predictive: average over θ instead of plugging one in</h2></div>
+  <div class="intro">
+    <p>A common way to predict is the <b>plug-in approximation</b>: estimate \(\hat\theta(\D)\), then predict with \(p(y\mid\hat\theta)\). This can overfit. After \(N=3\) heads in a row the MLE is \(\hat\theta=3/3=1\), which predicts that tails are impossible. Plugging in a MAP estimate helps (§4.5.1). The fully Bayesian fix is to <b>marginalize out</b> \(\theta\).</p>
+    <p><b>Bernoulli model.</b> The probability the next toss is heads is the posterior mean (Eqs. 4.129–4.130):</p>
+    <p>\[\begin{aligned}p(y=1\mid\D)&=\int_0^1p(y=1\mid\theta)p(\theta\mid\D)\,d\theta\\&=\int_0^1\theta\,\Beta(\theta\mid\aq,\bq)\,d\theta=\E[\theta\mid\D]=\frac{\aq}{\aq+\bq}\end{aligned}\]</p>
+    <p>With the uniform prior \(\Beta(1,1)\) this is \(p(y=1\mid\D)=\frac{N_1+1}{N_1+N_0+2}\) (Eq. 4.131), <b>Laplace's rule of succession</b>. It's add-one smoothing again, but now from a <i>uniform</i> prior instead of the "rather unnatural" Beta(2, 2) needed with MAP. Fig. 4.11 shows it in the sequential setting.</p>
+    <p><b>Binomial model.</b> To predict the number of heads \(y\) in \(M>1\) future tosses, integrate the binomial against the beta posterior. The integral is a beta function (Eq. 4.134), and the result is the (compound) <b>beta-binomial</b> distribution (Eqs. 4.132–4.135):</p>
+    <p>\[\begin{aligned}p(y\mid\D,M)&=\int_0^1\Bin(y\mid M,\theta)\Beta(\theta\mid\aq,\bq)\,d\theta\\&=\binom My\frac{B(y+\aq,\ M-y+\bq)}{B(\aq,\bq)}\triangleq\Bb(y\mid M,\aq,\bq)\end{aligned}\]</p>
+    <p>The plug-in approximation instead uses \(p(\theta\mid\D)\approx\delta(\theta-\hat\theta)\), giving \(\Bin(y\mid M,\hat\theta)\) (Eqs. 4.136–4.137). Fig. 4.12 compares them for \(M=10\) after \(N_1=4\), \(N_0=1\), uniform prior: the Bayesian prediction has <b>longer tails</b>, spreading its mass more widely, so it is less prone to overfitting and <b>black-swan</b> paradoxes. Both use the same uniform prior, so the difference comes purely from integrating out \(\theta\).</p>
+  </div>
+
+  <div class="block lv"><h3 class="blabel"><span class="tag">Explain it</span>At your level</h3>
+    <div class="lvcard" data-lv>
+      <div data-l="1">
+        <p class="big">Don't bet everything on your single best guess.</p>
+        <p>You flipped a coin 3 times and got 3 heads. Is the next one surely heads? A smart friend says: "Maybe it's a heads-only coin, but maybe it's a fair coin that got lucky. Let's ask every possible coin what it thinks and listen more to the likely ones." That gives "probably heads, but tails could happen": 4 out of 5.</p>
+        <p>In the tree, each box is a moment in the game. The gold part of the bar is the chance of heads next. Click <b>H</b> or <b>T</b> to walk down the tree.</p>
+      </div>
+      <div data-l="2">
+        <p><b>Laplace's rule:</b> chance of heads next = (heads so far + 1) / (flips so far + 2). Before any flips it's 1/2; after 3 heads it's 4/5, not 1.</p>
+        <p><b>Predicting 10 future flips.</b> The plug-in method picks \(\hat\theta=0.8\) and uses the ordinary binomial. The Bayesian method averages binomials for every \(\theta\), weighted by the posterior. Since \(\theta\) could plausibly be 0.5 or 0.95, the average is wider: 3 heads out of 10 is "unlikely" rather than "almost impossible."</p>
+        <p>Press <b>Sample</b> to do the averaging by simulation: draw a \(\theta\) from the posterior, then flip 10 coins with it. The histogram converges to the beta-binomial.</p>
+      </div>
+      <div data-l="3">
+        <p>The beta-binomial has mean \(M\frac{\aq}{\aq+\bq}\) and variance \(M\frac{\aq\bq}{(\aq+\bq)^2}\cdot\frac{\aq+\bq+M}{\aq+\bq+1}\). The plug-in binomial has variance \(M\hat\theta(1-\hat\theta)\). The extra factor \(\frac{\Nq+M}{\Nq+1}>1\) is the parameter uncertainty; it disappears as \(\Nq\to\infty\).</p>
+        <p>By the law of total variance, \(\V[y]=\E[\V[y\mid\theta]]+\V[\E[y\mid\theta]]=\E[M\theta(1-\theta)]+M^2\V[\theta\mid\D]\): the second term is exactly what the plug-in throws away.</p>
+        <p>Note Fig. 4.12(b) uses the MAP estimate under a uniform prior, which is the MLE \(4/5\).</p>
+      </div>
+      <div data-l="4">
+        <p>Bayesian prediction is the minimizer of expected log loss under the model: \(p(y\mid\D)\) is the Bayes-optimal predictive for log score, and the sequential product of Laplace predictives is a Bayes mixture code whose regret against the best \(\theta\) in hindsight is \(\tfrac12\log N+O(1)\) for typical sequences but \(\log(N+1)\) for all-heads; the KT estimator, Beta(½, ½), gets \(\tfrac12\log N+O(1)\) uniformly and is asymptotically minimax.</p>
+        <p>The beta-binomial is the Pólya urn: start with \(\aq\) gold and \(\bq\) grey balls, draw, return with one more of the same color. Its exchangeability plus de Finetti's theorem is the deep reason the beta-Bernoulli model works.</p>
+        <p>Overdispersed count data (more variance than binomial) are modeled with the beta-binomial as a likelihood, not just a predictive.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block play"><h3 class="blabel"><span class="tag">Play</span>Fig. 4.11: Laplace's rule, flip by flip</h3>
+    <div class="panel">
+      <p class="hint">Each box is a history \(h_t=(N_{1,t},N_{0,t})\). Its bar is the predictive \(p(x_t\mid h_t)\): gold = heads, grey = tails, with \(p(x_t=1\mid h_t)=(N_{1,t}+a)/(t+a+b)\); the book uses the uniform prior \(a=b=1\), giving \((N_{1,t}+1)/(t+2)\). Walk down with <b>H</b>/<b>T</b> or click a box. The product of the predictive probabilities along your path is the probability of the whole sequence (see §4.6.2.10).</p>
+      <div class="btns" style="margin-top:0">
+        <button class="b pri" id="tr-h">H</button><button class="b pri" id="tr-t">T</button><button class="b" id="tr-back">Back</button><button class="b" id="tr-reset">⟲ Root</button>
+        <span class="sep"></span><span class="lab">prior</span><div class="seg" id="tr-prior"><button data-v="1" class="on">Beta(1, 1)</button><button data-v="0.5">Beta(½, ½)</button><button data-v="5">Beta(5, 5)</button></div>
+      </div>
+      <svg class="plot tree" id="tr-svg" viewBox="0 0 760 360" style="margin-top:10px" aria-label="Sequential predictive tree"></svg>
+      <div class="chain" id="tr-chain"></div>
+    </div>
+    <div class="panel">
+      <h4>Fig. 4.12: beta-binomial posterior predictive vs plug-in</h4>
+      <p class="hint">Number of heads in \(M\) future tosses. <b>Left:</b> \(\Bb(y\mid M,\aq,\bq)\) (Eq. 4.135). <b>Right:</b> \(\Bin(y\mid M,\hat\theta)\) with \(\hat\theta\) the MAP estimate (Eq. 4.137). Book: \(N_1=4,N_0=1\), uniform prior, \(M=10\). <b>Sample</b> draws \(\theta\sim\Beta(\aq,\bq)\) then \(y\sim\Bin(M,\theta)\); the dots are the Monte Carlo histogram.</p>
+      <div class="two-even">
+        <div>
+          <div class="ctrl tight"><label for="pp-n1">N₁</label><input type="range" id="pp-n1" min="0" max="40" step="1" value="4"><output id="pp-n1-o"></output></div>
+          <div class="ctrl tight"><label for="pp-n0">N₀</label><input type="range" id="pp-n0" min="0" max="40" step="1" value="1"><output id="pp-n0-o"></output></div>
+          <div class="ctrl tight"><label for="pp-m">M</label><input type="range" id="pp-m" min="1" max="40" step="1" value="10"><output id="pp-m-o"></output></div>
+        </div>
+        <div>
+          <div class="ctrl tight"><label for="pp-a">prior a = b</label><input type="range" id="pp-a" min="0.5" max="10" step="0.5" value="1"><output id="pp-a-o"></output></div>
+          <div class="btns"><button class="b pri" id="pp-s">Sample 1,000</button><button class="b" id="pp-clr">Clear samples</button><button class="b" id="pp-book">Book values</button><button class="b" id="pp-swan">3 heads in a row</button></div>
+        </div>
+      </div>
+      <div class="two-even" style="margin-top:10px">
+        <div><p class="cap" id="pp-cap-a">(a) posterior predictive</p><svg class="plot" id="pp-a-plot" viewBox="0 0 380 250"></svg></div>
+        <div><p class="cap" id="pp-cap-b">(b) plug-in predictive</p><svg class="plot" id="pp-b-plot" viewBox="0 0 380 250"></svg></div>
+      </div>
+      <div class="readout" id="pp-stats"></div>
+    </div>
+  </div>
+
+  <div class="block math"><h3 class="blabel"><span class="tag">Math, slowly</span>Eqs. 4.129–4.137</h3>
+    <div class="mathcard">
+      <h4>Bernoulli</h4>
+      <ol class="steps">
+        <li><div>\(p(y=1\mid\D)=\int_0^1p(y=1\mid\theta)p(\theta\mid\D)d\theta\). (Eq. 4.129) <span class="why">Sum rule: average the prediction of every \(\theta\), weighted by the posterior.</span></div></li>
+        <li><div>\(p(y=1\mid\theta)=\theta\), so this is \(\int\theta\,\Beta(\theta\mid\aq,\bq)d\theta=\E[\theta\mid\D]=\dfrac{\aq}{\aq+\bq}\). (Eq. 4.130)</div></li>
+        <li><div>Uniform prior: \(\dfrac{N_1+1}{N_1+N_0+2}\). (Eq. 4.131, Laplace's rule of succession)</div></li>
+      </ol>
+      <h4>Binomial</h4>
+      <ol class="steps">
+        <li><div>\(p(y\mid\D,M)=\int_0^1\Bin(y\mid M,\theta)\Beta(\theta\mid\aq,\bq)d\theta=\binom My\dfrac1{B(\aq,\bq)}\int_0^1\theta^y(1-\theta)^{M-y}\theta^{\aq-1}(1-\theta)^{\bq-1}d\theta\). (Eqs. 4.132–4.133)</div></li>
+        <li><div>The integrand is an unnormalized \(\Beta(\aq+y,\,M-y+\bq)\): \(\int_0^1\theta^{y+\aq-1}(1-\theta)^{M-y+\bq-1}d\theta=B(y+\aq,M-y+\bq)\). (Eq. 4.134)</div></li>
+        <li><div>\(\Bb(x\mid M,\aq,\bq)\triangleq\dbinom Mx\dfrac{B(x+\aq,\,M-x+\bq)}{B(\aq,\bq)}\). (Eq. 4.135)</div></li>
+        <li><div>Plug-in: \(p(\theta\mid\D)\approx\delta(\theta-\hat\theta)\Rightarrow p(y\mid\D,M)=\int\Bin(y\mid M,\theta)\delta(\theta-\hat\theta)d\theta=\Bin(y\mid M,\hat\theta)\). (Eqs. 4.136–4.137)</div></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="block quiz"><h3 class="blabel"><span class="tag">Check yourself</span>Posterior predictive</h3><div class="quizbox" data-quiz="pred"></div></div>
+</section>
+
+<!-- ============ 4.6.2.10 Marginal likelihood ============ -->
+<section class="sec" id="evid">
+  <div class="sec-head"><span class="secnum">§4.6.2.10</span><h2>Marginal likelihood: a ratio of beta functions</h2></div>
+  <div class="intro">
+    <p>The <b>marginal likelihood</b> or <b>evidence</b> of a model \(\mathcal M\) is \(p(\D\mid\mathcal M)=\int p(\theta\mid\mathcal M)p(\D\mid\theta,\mathcal M)d\theta\) (Eq. 4.138). For inferring \(\theta\) within one model it's a constant you can ignore. It matters for <b>choosing between models</b> (§5.2.2) and for <b>estimating hyper-parameters from data</b> (empirical Bayes, §4.6.5.3).</p>
+    <p>It's usually hard to compute, but for the beta-binomial it's the ratio of the posterior's normalizer to the prior's. Write the prior as \(\Beta(a,b)\) and the posterior as \(\Beta(a',b')\), \(a'=a+N_1\), \(b'=b+N_0\). Matching the normalization constants in Bayes' rule (Eqs. 4.139–4.142) gives (Eq. 4.143)</p>
+    <p>\[p(\D)=\binom{N}{N_1}\frac{B(a+N_1,\ b+N_0)}{B(a,b)}\]</p>
+    <p>For the beta-<b>Bernoulli</b> model (a specific sequence rather than a count) it's the same without the \(\binom N{N_1}\) term.</p>
+  </div>
+
+  <div class="block lv"><h3 class="blabel"><span class="tag">Explain it</span>At your level</h3>
+    <div class="lvcard" data-lv>
+      <div data-l="1">
+        <p class="big">How surprised should you be by what you saw, before you knew which coin it was?</p>
+        <p>If your hunch was "fair coin" and you saw half heads, you're not surprised: high evidence. If your hunch was "fair coin" and you saw 20 heads in a row, you're very surprised: low evidence. A hunch that's less surprised by the data is a better hunch.</p>
+      </div>
+      <div data-l="2">
+        <p>The evidence \(p(\D)\) is the area under the curve prior × likelihood. Before normalizing, the posterior is that curve; dividing by its area is what makes it a proper distribution. In the Play box the shaded area is computed numerically and compared with the beta-function formula.</p>
+        <p>It's also the probability of the sequence predicted one flip at a time: multiply Laplace's rule along the way (just like the path in the Fig. 4.11 tree). The chain under the plot does that.</p>
+        <p>The map on the right colors every prior Beta(a, b) by how well it predicted your data. Click anywhere on it to try that prior.</p>
+      </div>
+      <div data-l="3">
+        <p>From Bayes' rule, \(\frac{1}{B(a',b')}\theta^{a'-1}(1-\theta)^{b'-1}=\binom N{N_1}\frac{1}{p(\D)}\frac1{B(a,b)}\theta^{a+N_1-1}(1-\theta)^{b+N_0-1}\). The \(\theta\) parts are identical, so the constants must be: \(\frac1{B(a',b')}=\binom N{N_1}\frac1{p(\D)B(a,b)}\), which rearranges to Eq. 4.143.</p>
+        <p>Chain rule check: \(p(y_{1:N})=\prod_tp(y_t\mid y_{1:t-1})=\prod_t\frac{(\text{count of }y_t\text{ so far})+a\text{ or }b}{t-1+a+b}=\frac{a^{(N_1)}b^{(N_0)}}{(a+b)^{(N)}}\) (rising factorials) \(=\frac{B(a+N_1,b+N_0)}{B(a,b)}\), regardless of order.</p>
+        <p>Maximizing \(p(\D\mid a,b)\) over \((a,b)\) is type-II maximum likelihood. With one coin it's degenerate (it chases \(m\to N_1/N\), \(\Np\to\infty\)); with many coins it's useful (§4.6.5.3).</p>
+      </div>
+      <div data-l="4">
+        <p>\(\log p(\D)=\sum_t\log p(y_t\mid y_{1:t-1})\) is a prequential (online leave-future-out) score, which is why the evidence penalizes complexity automatically (Bayesian Occam's razor, §5.2.2): a flexible prior spreads its predictive mass and pays for it at every step.</p>
+        <p>The evidence is sensitive to the prior's scale in a way the posterior isn't: \(\Beta(\epsilon,\epsilon)\) with \(\epsilon\to0\) gives a sensible posterior but evidence that goes to 0 for any mixed sequence. Bayes factors with vague priors are therefore unreliable (Lindley's paradox).</p>
+        <p>In general models, estimate it with Laplace approximations, bridge sampling, nested sampling, or thermodynamic integration; naive harmonic-mean estimators have infinite variance.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block play"><h3 class="blabel"><span class="tag">Play</span>Evidence: area under prior × likelihood</h3>
+    <div class="panel">
+      <p class="hint"><b>Left:</b> the unnormalized posterior \(p(\theta)p(\D\mid\theta)\); its shaded area is \(p(\D)\). <b>Right:</b> \(\log_{10}p(\D)\) for every prior \(\Beta(a,b)\) with \(a,b\in[0.2,30]\) (log axes, stronger color = higher; dotted line: \(a=b\)); the ring is your prior and the star is the best one on the grid. With a single coin the best prior usually runs to the edge of the grid: maximizing \(p(\D\mid a,b)\) wants an ever more confident prior centered on \(N_1/N\). <b>Click</b> the map to choose a prior.</p>
+      <div class="btns" style="margin-top:0"><div class="seg" id="ev-mode"><button data-v="bern" class="on">Bernoulli (sequence)</button><button data-v="bin">binomial (count)</button></div><button class="b" id="ev-book">Book example (Beta(2, 2), 4H 1T)</button></div>
+      <div class="two-even" style="margin-top:10px">
+        <div>
+          <div class="ctrl tight"><label for="ev-a">prior a</label><input type="range" id="ev-a" min="0.2" max="30" step="0.1" value="2"><output id="ev-a-o"></output></div>
+          <div class="ctrl tight"><label for="ev-b">prior b</label><input type="range" id="ev-b" min="0.2" max="30" step="0.1" value="2"><output id="ev-b-o"></output></div>
+        </div>
+        <div>
+          <div class="ctrl tight"><label for="ev-n1">N₁</label><input type="range" id="ev-n1" min="0" max="30" step="1" value="4"><output id="ev-n1-o"></output></div>
+          <div class="ctrl tight"><label for="ev-n0">N₀</label><input type="range" id="ev-n0" min="0" max="30" step="1" value="1"><output id="ev-n0-o"></output></div>
+        </div>
+      </div>
+      <div class="two-even" style="margin-top:10px">
+        <div><p class="cap">p(θ) p(D | θ) and its area</p><svg class="plot" id="ev-plot" viewBox="0 0 380 260"></svg></div>
+        <div><p class="cap">log₁₀ p(D | a, b)</p><svg class="plot hm" id="ev-map" viewBox="0 0 380 260"></svg></div>
+      </div>
+      <div class="readout" id="ev-stats"></div>
+      <div class="chain" id="ev-chain"></div>
+    </div>
+  </div>
+
+  <div class="block math"><h3 class="blabel"><span class="tag">Math, slowly</span>Eqs. 4.138–4.143</h3>
+    <div class="mathcard">
+      <ol class="steps">
+        <li><div>\(p(\D\mid\mathcal M)=\int p(\theta\mid\mathcal M)p(\D\mid\theta,\mathcal M)d\theta\). (Eq. 4.138)</div></li>
+        <li><div>Bayes: \(p(\theta\mid\D)=\dfrac{p(\D\mid\theta)p(\theta)}{p(\D)}=\dfrac1{p(\D)}\dfrac1{B(a,b)}\theta^{a-1}(1-\theta)^{b-1}\dbinom N{N_1}\theta^{N_1}(1-\theta)^{N_0}\). (Eqs. 4.139–4.140)</div></li>
+        <li><div>\(=\dbinom N{N_1}\dfrac1{p(\D)}\dfrac1{B(a,b)}\theta^{a+N_1-1}(1-\theta)^{b+N_0-1}\). (Eq. 4.141)</div></li>
+        <li><div>But we know \(p(\theta\mid\D)=\dfrac1{B(a+N_1,b+N_0)}\theta^{a+N_1-1}(1-\theta)^{b+N_0-1}\). Match constants: \(\dfrac1{B(a+N_1,b+N_0)}=\dbinom N{N_1}\dfrac1{p(\D)}\dfrac1{B(a,b)}\). (Eq. 4.142)</div></li>
+        <li><div>\(p(\D)=\dbinom N{N_1}\dfrac{B(a+N_1,b+N_0)}{B(a,b)}\). (Eq. 4.143) <span class="why">Beta-Bernoulli: drop \(\binom N{N_1}\). Book example: \(\frac{B(6,3)}{B(2,2)}=\frac{1/168}{1/6}=\frac1{28}\) for the sequence, \(\times5\) for the count.</span></div></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="block quiz"><h3 class="blabel"><span class="tag">Check yourself</span>Marginal likelihood</h3><div class="quizbox" data-quiz="evid"></div></div>
+</section>
+
+<!-- ============ 4.6.2.11 Mixtures of conjugate priors ============ -->
+<section class="sec" id="mix">
+  <div class="sec-head"><span class="secnum">§4.6.2.11</span><h2>Mixtures of conjugate priors: is the casino's coin rigged?</h2></div>
+  <div class="intro">
+    <p>A single beta is restrictive. Suppose a casino coin may be fair, but may equally likely be biased toward heads. No beta has two bumps like that, but a <b>mixture</b> of betas does (Eq. 4.144):</p>
+    <p>\[p(\theta)=0.5\,\Beta(\theta\mid20,20)+0.5\,\Beta(\theta\mid30,10)\]</p>
+    <p>Introduce a latent indicator \(h\): \(h=k\) means \(\theta\) came from component \(k\), so \(p(\theta)=\sum_kp(h=k)p(\theta\mid h=k)\) (Eq. 4.145), with <b>prior mixing weights</b> \(p(h=k)\). The posterior is again a mixture of conjugate distributions (Eq. 4.146), each component updated as usual, with <b>posterior mixing weights</b> (Eq. 4.147)</p>
+    <p>\[p(\theta\mid\D)=\sum_kp(h=k\mid\D)\,p(\theta\mid\D,h=k)\]\[p(h=k\mid\D)=\frac{p(h=k)\,p(\D\mid h=k)}{\sum_{k'}p(h=k')\,p(\D\mid h=k')}\]</p>
+    <p>where \(p(\D\mid h=k)\) is component \(k\)'s marginal likelihood (§4.6.2.10). With \(N_1=20\) heads and \(N_0=10\) tails, \(p(\theta\mid\D)=0.346\,\Beta(\theta\mid40,30)+0.654\,\Beta(\theta\mid50,20)\) (Eq. 4.148, Fig. 4.13), and \(\Pr(\theta>0.5\mid\D)=\sum_k\Pr(\theta>0.5\mid\D,h=k)p(h=k\mid\D)=0.9604\) (Eq. 4.149). A single Beta(20, 20) prior gives only 0.8858: if you were suspicious to begin with, your fears are confirmed more quickly.</p>
+  </div>
+
+  <div class="block lv"><h3 class="blabel"><span class="tag">Explain it</span>At your level</h3>
+    <div class="lvcard" data-lv>
+      <div data-l="1">
+        <p class="big">Keep two stories in mind at once, and let the flips decide which one wins.</p>
+        <p>Story 1: "The coin is fair." Story 2: "The casino cheats and the coin likes heads." You start 50/50. Every flip, you ask each story "how well did you predict that?" The better story gets more of your belief.</p>
+        <p>Press <b>+ H</b> a few times in the Play box and watch the "cheating" story take over.</p>
+      </div>
+      <div data-l="2">
+        <p>The prior is two hills: one at 0.5 (fair) and one at 0.75 (biased). After data, each hill gets updated by adding counts, as usual. The new question is how much weight each hill gets.</p>
+        <p>Each hill's new weight = its old weight × how well it predicted the data (its evidence), then rescaled so the weights add to 1. With 20 heads and 10 tails, the "biased" hill predicted better, so its weight grows from 0.5 to 0.654.</p>
+      </div>
+      <div data-l="3">
+        <p>Proof sketch of Eq. 4.146 (Exercise 4.6): \(p(\theta,h=k\mid\D)\propto p(h=k)p(\theta\mid h=k)p(\D\mid\theta)=p(h=k)\,p(\D\mid h=k)\,p(\theta\mid\D,h=k)\). Sum over \(k\) and normalize.</p>
+        <p>Each \(p(\D\mid h=k)=\binom N{N_1}\frac{B(a_k+N_1,b_k+N_0)}{B(a_k,b_k)}\); the binomial coefficient is common to all \(k\) and cancels in Eq. 4.147.</p>
+        <p>\(\Pr(\theta>0.5\mid\D,h=k)=1-I_{0.5}(a_k',b_k')\), with \(I_x\) the regularized incomplete beta function, evaluated here by continued fractions.</p>
+      </div>
+      <div data-l="4">
+        <p>Mixtures of conjugate priors are dense in the space of priors on [0, 1] (in the weak topology), so you can approximate any prior while keeping closed-form updates (Dalal and Hall 1983; Diaconis and Ylvisaker 1985). The cost is one marginal likelihood per component per update.</p>
+        <p>The posterior weight is a Bayes factor in disguise: \(\frac{p(h=2\mid\D)}{p(h=1\mid\D)}=\frac{p(h=2)}{p(h=1)}\cdot\frac{p(\D\mid h=2)}{p(\D\mid h=1)}\). Here \(\text{BF}_{21}=0.654/0.346\approx1.89\): weak evidence, despite 20 of 30 heads, because the two components overlap.</p>
+        <p>This is also the structure of "spike and slab" and robust (heavy-tailed via mixtures) priors.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="block play"><h3 class="blabel"><span class="tag">Play</span>Fig. 4.13, live</h3>
+    <div class="panel">
+      <p class="hint">Dashed red: the prior mixture. Solid blue: the posterior mixture. Faint curves: each weighted component. Change the components, the prior weight on "fair", or the data. The bars show prior vs posterior mixing weights.</p>
+      <div class="btns" style="margin-top:0"><button class="b" id="mx-h">+ H</button><button class="b" id="mx-t">+ T</button><button class="b" id="mx-book">Book values (20H 10T)</button><button class="b" id="mx-zero">No data</button></div>
+      <div class="two" style="margin-top:12px">
+        <div><svg class="plot" id="mx-plot" viewBox="0 0 440 290" aria-label="Mixture of beta prior and posterior"></svg>
+          <div class="keyrow"><span><i class="d" style="color:var(--c0)"></i>prior mixture</span><span><i style="background:var(--c1)"></i>posterior mixture</span><span><i style="background:var(--c2)"></i>"fair" component</span><span><i style="background:var(--gap)"></i>"biased" component</span></div></div>
+        <div>
+          <div class="ctrl tight"><label for="mx-w">p(h = fair)</label><input type="range" id="mx-w" min="0.01" max="0.99" step="0.01" value="0.5"><output id="mx-w-o"></output></div>
+          <div class="ctrl tight"><label for="mx-a1">fair a₁ = b₁</label><input type="range" id="mx-a1" min="1" max="60" step="1" value="20"><output id="mx-a1-o"></output></div>
+          <div class="ctrl tight"><label for="mx-a2">biased a₂</label><input type="range" id="mx-a2" min="1" max="60" step="1" value="30"><output id="mx-a2-o"></output></div>
+          <div class="ctrl tight"><label for="mx-b2">biased b₂</label><input type="range" id="mx-b2" min="1" max="60" step="1" value="10"><output id="mx-b2-o"></output></div>
+          <div class="ctrl tight"><label for="mx-n1">N₁</label><input type="range" id="mx-n1" min="0" max="80" step="1" value="20"><output id="mx-n1-o"></output></div>
+          <div class="ctrl tight"><label for="mx-n0">N₀</label><input type="range" id="mx-n0" min="0" max="80" step="1" value="10"><output id="mx-n0-o"></output></div>
+        </div>
+      </div>
+      <div class="mixw" id="mx-w-bars" style="margin-top:12px"></div>
+      <div class="readout" id="mx-stats"></div>
+      <div class="big-eq" id="mx-eq"></div>
+    </div>
+  </div>
+
+  <div class="block math"><h3 class="blabel"><span class="tag">Math, slowly</span>Eqs. 4.144–4.149</h3>
+    <div class="mathcard">
+      <ol class="steps">
+        <li><div>Prior: \(p(\theta)=0.5\Beta(\theta\mid20,20)+0.5\Beta(\theta\mid30,10)=\sum_kp(h=k)p(\theta\mid h=k)\). (Eqs. 4.144–4.145)</div></li>
+        <li><div>Posterior: \(p(\theta\mid\D)=\sum_kp(h=k\mid\D)p(\theta\mid\D,h=k)\), each \(p(\theta\mid\D,h=k)=\Beta(a_k+N_1,b_k+N_0)\). (Eq. 4.146)</div></li>
+        <li><div>Weights: \(p(h=k\mid\D)=\dfrac{p(h=k)p(\D\mid h=k)}{\sum_{k'}p(h=k')p(\D\mid h=k')}\) with \(p(\D\mid h=k)\propto\dfrac{B(a_k+N_1,b_k+N_0)}{B(a_k,b_k)}\). (Eq. 4.147, Eq. 4.143)</div></li>
+        <li><div>Book: \(\dfrac{B(40,30)}{B(20,20)}\) vs \(\dfrac{B(50,20)}{B(30,10)}\) gives weights \(0.346\) and \(0.654\): \(p(\theta\mid\D)=0.346\Beta(\theta\mid40,30)+0.654\Beta(\theta\mid50,20)\). (Eq. 4.148)</div></li>
+        <li><div>\(\Pr(\theta>0.5\mid\D)=\sum_k\Pr(\theta>0.5\mid\D,h=k)p(h=k\mid\D)=0.9604\). (Eq. 4.149) <span class="why">vs 0.8858 under the single Beta(20, 20) prior.</span></div></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="block quiz"><h3 class="blabel"><span class="tag">Check yourself</span>Mixture priors</h3><div class="quizbox" data-quiz="mix"></div></div>
+</section>
+
+<!-- ============ cheat ============ -->
+<section class="sec" id="cheat">
+  <div class="sec-head"><span class="secnum">—</span><h2>Cheat sheet</h2></div>
+  <div class="block">
+    <div class="panel scroll">
+      <table class="vs">
+        <thead><tr><th></th><th>In words</th><th>In symbols / key fact</th></tr></thead>
+        <tbody>
+          <tr><th>Bayes' rule</th><td>Prior times likelihood, divided by the evidence.</td><td>\(p(\theta\mid\D)=\frac{p(\theta)p(\D\mid\theta)}{\int p(\theta')p(\D\mid\theta')d\theta'}\) (4.107)</td></tr>
+          <tr><th>Conjugate prior</th><td>Posterior in the same family as the prior.</td><td>\(p(\theta)\in\mathcal F\Rightarrow p(\theta\mid\D)\in\mathcal F\)</td></tr>
+          <tr><th>Bernoulli likelihood</th><td>Only the counts matter (sufficient statistics).</td><td>\(\theta^{N_1}(1-\theta)^{N_0}\) (4.109)</td></tr>
+          <tr><th>Binomial likelihood</th><td>Extra constant \(\binom Ny\); same posterior.</td><td>\(\binom Ny\theta^y(1-\theta)^{N-y}\) (4.110)</td></tr>
+          <tr><th>Beta prior</th><td>Pseudo counts \(\ap,\bp\); strength \(\Np=\ap+\bp\).</td><td>\(\theta^{\ap-1}(1-\theta)^{\bp-1}/B(\ap,\bp)\) (4.111)</td></tr>
+          <tr><th>Posterior</th><td>Add counts to pseudo counts.</td><td>\(\Beta(\ap+N_1,\bp+N_0)=\Beta(\aq,\bq)\) (4.114)</td></tr>
+          <tr><th>Uniform prior</th><td>Posterior has the likelihood's shape.</td><td>\(\Beta(1,1)=\text{Unif}(0,1)\) (4.115)</td></tr>
+          <tr><th>MAP</th><td>Posterior mode. Beta(2, 2): add-one smoothing.</td><td>\(\frac{\aq-1}{\aq+\bq-2}\); \(\frac{N_1+1}{N+2}\) (4.119–4.120)</td></tr>
+          <tr><th>MLE</th><td>MAP with a uniform prior. 0 if \(N_1=0\).</td><td>\(N_1/N\) (4.122)</td></tr>
+          <tr><th>Posterior mean</th><td>Shrinks MLE toward the prior mean.</td><td>\(\frac{\aq}{\Nq}=\lambda m+(1-\lambda)\hat\theta_{\text{mle}}\), \(\lambda=\Np/\Nq\) (4.123–4.124)</td></tr>
+          <tr><th>Posterior variance</th><td>Shrinks like \(1/N\); se like \(1/\sqrt N\). Max at 0.5.</td><td>\(\frac{\aq\bq}{\Nq^2(\Nq+1)}\approx\frac{\hat\theta(1-\hat\theta)}N\) (4.126–4.127)</td></tr>
+          <tr><th>Predictive (Bernoulli)</th><td>Posterior mean. Uniform prior: Laplace's rule.</td><td>\(\frac{\aq}{\aq+\bq}\); \(\frac{N_1+1}{N+2}\) (4.130–4.131)</td></tr>
+          <tr><th>Predictive (binomial)</th><td>Beta-binomial: wider than the plug-in binomial.</td><td>\(\binom My\frac{B(y+\aq,M-y+\bq)}{B(\aq,\bq)}\) (4.135)</td></tr>
+          <tr><th>Plug-in</th><td>Pretend \(\theta=\hat\theta\) exactly. Overconfident.</td><td>\(\Bin(y\mid M,\hat\theta)\) (4.137)</td></tr>
+          <tr><th>Marginal likelihood</th><td>Ratio of normalizers. Drop \(\binom N{N_1}\) for Bernoulli.</td><td>\(\binom N{N_1}\frac{B(a+N_1,b+N_0)}{B(a,b)}\) (4.143)</td></tr>
+          <tr><th>Mixture prior</th><td>Update each component; reweight by its evidence.</td><td>\(p(h=k\mid\D)\propto p(h=k)p(\D\mid h=k)\) (4.147)</td></tr>
+          <tr><th>Casino example</th><td>0.5 Beta(20, 20) + 0.5 Beta(30, 10), 20H 10T.</td><td>0.346 Beta(40, 30) + 0.654 Beta(50, 20); \(\Pr(\theta>0.5)=0.9604\)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <footer>Built as a study companion for Murphy, <i>Probabilistic Machine Learning: An Introduction</i> (MIT Press, CC-BY-NC-ND), §4.6.1–4.6.2. Every curve is computed live in your browser: beta densities and beta functions via a Lanczos log-gamma, \(\Pr(\theta>0.5)\) via a continued-fraction regularized incomplete beta, grid posteriors on 2,001 points, and coin flips and Monte Carlo draws from a seeded generator. Fig. 4.11's tree is adapted from Ortega et al. (2019), as in the book.</footer>
+</section>
+</main>
+</div>
+<script>
+(function () {
+/* =========================== pure math (no DOM) =========================== */
+function rng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+/* Gamma(a, 1) by Marsaglia–Tsang */
+function gammaS(a, r) {
+  if (a < 1) return gammaS(a + 1, r) * Math.pow(r() || 1e-12, 1 / a);
+  const d = a - 1 / 3, c = 1 / Math.sqrt(9 * d);
+  for (;;) { let x, v; do { x = gauss(r); v = 1 + c * x; } while (v <= 0); v = v * v * v; const u = r(); if (u < 1 - 0.0331 * x ** 4 || Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v; }
+}
+const betaS = (a, b, r) => { const x = gammaS(a, r), y = gammaS(b, r); return x / (x + y); };
+/* log Gamma by the Lanczos approximation (g = 7, n = 9), reflection for x < 1/2 */
+const LZ = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+function lgamma(x) {
+  if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+  x -= 1; let s = LZ[0]; const t = x + 7.5;
+  for (let i = 1; i < 9; i++) s += LZ[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(s);
+}
+const lbeta = (a, b) => lgamma(a) + lgamma(b) - lgamma(a + b);
+const lchoose = (n, k) => lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1);
+function betaPdf(x, a, b) {
+  if (x <= 0) return a < 1 ? Infinity : a === 1 ? Math.exp(-lbeta(a, b)) : 0;
+  if (x >= 1) return b < 1 ? Infinity : b === 1 ? Math.exp(-lbeta(a, b)) : 0;
+  return Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) - lbeta(a, b));
+}
+/* regularized incomplete beta I_x(a, b) by Lentz continued fraction */
+function betacf(a, b, x) {
+  const FP = 1e-300, qab = a + b, qap = a + 1, qam = a - 1;
+  let c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FP) d = FP; d = 1 / d; let h = d;
+  for (let m = 1; m <= 400; m++) {
+    const m2 = 2 * m;
+    let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FP) d = FP; c = 1 + aa / c; if (Math.abs(c) < FP) c = FP; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FP) d = FP; c = 1 + aa / c; if (Math.abs(c) < FP) c = FP; d = 1 / d;
+    const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-15) break;
+  }
+  return h;
+}
+function ibeta(x, a, b) {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const bt = Math.exp(a * Math.log(x) + b * Math.log(1 - x) - lbeta(a, b));
+  return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+}
+/* mode of Beta(a, b), with the edge cases spelled out */
+function betaMode(a, b) {
+  if (a > 1 && b > 1) return { v: (a - 1) / (a + b - 2), ok: true, s: null };
+  if (a < 1 && b < 1) return { v: NaN, ok: false, s: '0 and 1 (U-shaped)' };
+  if (a === 1 && b === 1) return { v: NaN, ok: false, s: 'none (flat)' };
+  if (a <= 1 && b >= 1) return { v: 0, ok: false, s: '0 (edge)' };
+  return { v: 1, ok: false, s: '1 (edge)' };
+}
+const betaMean = (a, b) => a / (a + b);
+const betaVar = (a, b) => a * b / ((a + b) ** 2 * (a + b + 1));
+/* beta-binomial pmf (Eq. 4.135) and binomial pmf */
+const bbPmf = (y, M, a, b) => Math.exp(lchoose(M, y) + lbeta(y + a, M - y + b) - lbeta(a, b));
+function binPmf(y, N, t) {
+  if (t <= 0) return y === 0 ? 1 : 0; if (t >= 1) return y === N ? 1 : 0;
+  return Math.exp(lchoose(N, y) + y * Math.log(t) + (N - y) * Math.log(1 - t));
+}
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+
+/* =========================== helpers =========================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, s, cls, extra) { const t = el('text', Object.assign({ x, y, class: cls || 'ax' }, extra || {}), parent); t.textContent = s; return t; }
+const lin = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const neg = s => String(s).replace(/-/g, '−');
+const f2 = v => neg((Math.abs(v) < 5e-3 ? 0 : v).toFixed(2)), f3 = v => neg((Math.abs(v) < 5e-4 ? 0 : v).toFixed(3));
+const fm = v => neg(String(+(+v).toFixed(2)));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const svgPt = (svg, evt) => { const p = svg.createSVGPoint(); p.x = evt.clientX; p.y = evt.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+const hexRgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+const renderers = [];
+const range = n => Array.from({ length: n }, (_, i) => i);
+const clear = s => { while (s.firstChild) s.removeChild(s.firstChild); return s; };
+function stat(k, v, cls) { return `<div class="stat ${cls || ''}"><div class="k">${k}</div><div class="v">${v}</div></div>`; }
+const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+const sup = n => String(n).split('').map(c => SUP[c] || c).join('');
+/* number from its natural log, in plain or ×10ⁿ form */
+function sciLog(lnv) {
+  if (lnv === -Infinity) return '0';
+  const l10 = lnv / Math.LN10;
+  if (l10 > -3 && l10 < 4) return neg(String(+Math.exp(lnv).toPrecision(3)));
+  let e = Math.floor(l10), m = 10 ** (l10 - e); if (m >= 9.995) { m /= 10; e++; }
+  return `${m.toFixed(2)}×10${sup(e)}`;
+}
+const sci = v => v === 0 ? '0' : v < 0 ? '−' + sciLog(Math.log(-v)) : sciLog(Math.log(v));
+function fmtS(v) { if (v === 0) return '0'; const a = Math.abs(v); if (a >= 0.01 && a < 1e4) return neg(String(+v.toPrecision(3))); return sci(v); }
+function frame(o) {
+  const L = o.l, R = o.W - o.r, T = o.t, B = o.H - o.b;
+  return { L, R, T, B, x: o.x, y: o.y, X: lin(o.x[0], o.x[1], L, R), Y: lin(o.y[0], o.y[1], B, T), iX: lin(L, R, o.x[0], o.x[1]), iY: lin(B, T, o.y[0], o.y[1]) };
+}
+const fmtT = v => neg(String(+(+v).toFixed(3)));
+function axes(svg, f, o) {
+  (o.xt || []).forEach(v => { el('line', { x1: f.X(v), x2: f.X(v), y1: f.T, y2: f.B, class: 'gridl' }, svg); txt(svg, f.X(v), f.B + 15, (o.fx || fmtT)(v), 'ax', { 'text-anchor': 'middle' }); });
+  (o.yt || []).forEach(v => { el('line', { x1: f.L, x2: f.R, y1: f.Y(v), y2: f.Y(v), class: 'gridl' }, svg); txt(svg, f.L - 6, f.Y(v) + 4, (o.fy || fmtT)(v), 'ax', { 'text-anchor': 'end' }); });
+  el('line', { x1: f.L, x2: f.R, y1: f.B, y2: f.B, class: 'base' }, svg);
+  el('line', { x1: f.L, x2: f.L, y1: f.T, y2: f.B, class: 'base' }, svg);
+  if (o.xl) txt(svg, (f.L + f.R) / 2, f.B + 31, o.xl, 'axl', { 'text-anchor': 'middle' });
+  if (o.yl) txt(svg, f.L - (o.yo || 36), (f.T + f.B) / 2, o.yl, 'axl', { 'text-anchor': 'middle', transform: `rotate(-90 ${f.L - (o.yo || 36)} ${(f.T + f.B) / 2})` });
+}
+function niceCeil(v) { const e = 10 ** Math.floor(Math.log10(v)); for (const m of [1, 2, 2.5, 5, 10]) if (m * e >= v - 1e-12) return m * e; return 10 * e; }
+function ticksAB(a, b, n) { const s = niceCeil((b - a) / (n || 4)), out = []; for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + 1e-9; v += s) out.push(+v.toFixed(10)); return out; }
+function onDrag(svg, down, move, up) {
+  let active = false;
+  svg.addEventListener('pointerdown', e => { if (e.button > 0) return; const r = down(svgPt(svg, e), e); if (r === false) return; active = true; svg.setPointerCapture(e.pointerId); e.preventDefault(); });
+  svg.addEventListener('pointermove', e => { if (active) move(svgPt(svg, e), e); });
+  const end = e => { if (active) { active = false; if (up) up(e ? svgPt(svg, e) : null); } };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', () => end(null));
+}
+function slider(id, fmt, cb) {
+  const s = $('#' + id), o = $('#' + id + '-o');
+  const go = () => { o.textContent = fmt(+s.value); if (cb) cb(+s.value); };
+  s.addEventListener('input', go); o.textContent = fmt(+s.value);
+  return { get v() { return +s.value; }, set(v) { s.value = v; o.textContent = fmt(+s.value); }, el: s };
+}
+function seg(id, cb) {
+  const g = $('#' + id);
+  const api = { v: ($('button.on', g) || $('button', g)).dataset.v, set(v) { api.v = v; $$('button', g).forEach(b => b.classList.toggle('on', b.dataset.v === v)); } };
+  g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; api.set(b.dataset.v); cb(b.dataset.v); });
+  return api;
+}
+function typeset(nodes) { if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise(nodes).catch(() => {}); }
+
+/* ---------- lab-specific plot helpers ---------- */
+const GX = range(401).map(i => 0.0005 + 0.999 * i / 400);  /* θ grid for drawing, avoids the endpoints */
+/* path through (x, fy(x)), clipped to the frame vertically */
+function pathOf(f, xs, fy) {
+  let d = '';
+  xs.forEach((x, i) => { let y = fy(x); if (!isFinite(y)) y = y > 0 ? 1e300 : -1e300; const py = clamp(f.Y(y), f.T - 6, f.B); d += (i ? 'L' : 'M') + f.X(x).toFixed(1) + ',' + py.toFixed(1); });
+  return d;
+}
+function line(svg, f, xs, fy, style, extra) { return el('path', Object.assign({ d: pathOf(f, xs, fy), style: 'fill:none;' + style }, extra || {}), svg); }
+function area(svg, f, xs, fy, style) { const d = pathOf(f, xs, fy) + `L${f.X(xs[xs.length - 1]).toFixed(1)},${f.B}L${f.X(xs[0]).toFixed(1)},${f.B}Z`; return el('path', { d, style }, svg); }
+function vline(svg, f, x, style) { return el('line', { x1: f.X(x), x2: f.X(x), y1: f.T, y2: f.B, style }, svg); }
+const XT = [0, 0.2, 0.4, 0.6, 0.8, 1];
+/* y-limit for a density: largest interior value, capped */
+function peakOf(fy, cap) { let m = 0; for (let i = 4; i < GX.length - 4; i++) { const v = fy(GX[i]); if (isFinite(v) && v > m) m = v; } return Math.min(m, cap || 1e9); }
+function densFrame(svg, W, H, ymax, o) {
+  clear(svg);
+  const f = frame(Object.assign({ W, H, l: 44, r: 14, t: 14, b: 36, x: [0, 1], y: [0, ymax] }, o || {}));
+  axes(svg, f, Object.assign({ xt: XT, yt: ticksAB(0, ymax, 4), xl: 'θ', fy: fmtS }, o || {}));
+  return f;
+}
+const C = { pri: 'var(--c0)', lik: 'var(--ink)', pos: 'var(--c1)', mi: 'var(--mi)', head: 'var(--gap)', tail: 'var(--muted)', green: 'var(--c2)' };
+function coinsHTML(seq, fresh, cap) {
+  cap = cap || 160;
+  const n = seq.length, start = Math.max(0, n - cap);
+  let h = start ? `<span class="mini" style="align-self:center;margin-right:4px">+${start} earlier</span>` : '';
+  for (let i = start; i < n; i++) h += `<span class="coin ${seq[i] ? 'h' : 't'}${i >= n - fresh ? ' new' : ''}">${seq[i] ? 'H' : 'T'}</span>`;
+  return h || '<span class="mini" style="align-self:center">no tosses yet</span>';
+}
+function secretStat(k, v, shown, id) { return `<div class="stat"><div class="k">${k}</div><div class="v"><span class="secret${shown ? ' shown' : ''}" id="${id}" title="click to ${shown ? 'hide' : 'reveal'}">${v}</span></div></div>`; }
+
+/* =========================== 4.6.1 conjugate priors =========================== */
+(function () {
+  const svg = $('#cj-plot'), W = 440, H = 290;
+  const G = 2001, TH = range(G).map(i => (i + 0.5) / G), dT = 1 / G;
+  const K = 41; let ctrl = [];
+  const twoBumps = () => { ctrl = range(K).map(k => { const t = k / (K - 1); return 0.15 + 2.2 * Math.exp(-((t - 0.25) ** 2) / 0.006) + 1.4 * Math.exp(-((t - 0.8) ** 2) / 0.01); }); };
+  twoBumps();
+  let mode = 'beta', yFreeze = null, F = null, curY = 3, lastK = null;
+  const sa = slider('cj-a', fm, draw), sb = slider('cj-b', fm, draw), sn1 = slider('cj-n1', v => v, draw), sn0 = slider('cj-n0', v => v, draw);
+  const segm = seg('cj-mode', v => { mode = v; draw(); });
+  $('#cj-bump').onclick = () => { twoBumps(); segm.set('draw'); mode = 'draw'; draw(); };
+  $('#cj-flat').onclick = () => { ctrl = new Array(K).fill(1); segm.set('draw'); mode = 'draw'; draw(); };
+  const drawnAt = t => { const u = t * (K - 1), i = Math.min(K - 2, Math.floor(u)), w = u - i; return Math.max(0, ctrl[i] * (1 - w) + ctrl[i + 1] * w); };
+  function normCtrl() { let z = 0; TH.forEach(t => { z += drawnAt(t) * dT; }); if (!(z > 0)) { ctrl = new Array(K).fill(1); return; } ctrl = ctrl.map(v => v / z); }
+  function compute() {
+    const a = sa.v, b = sb.v, N1 = sn1.v, N0 = sn0.v;
+    let prior;
+    if (mode === 'beta') prior = TH.map(t => betaPdf(t, a, b));
+    else { normCtrl(); prior = TH.map(drawnAt); }
+    const ll = TH.map(t => N1 * Math.log(t) + N0 * Math.log(1 - t)), mx = Math.max(...ll);
+    const lik = ll.map(v => Math.exp(v - mx));
+    const un = prior.map((p, i) => p * lik[i]), Z = un.reduce((s, x) => s + x, 0) * dT;
+    const post = un.map(x => x / Z);
+    let ca, cb;
+    if (mode === 'beta') { ca = a + N1; cb = b + N0; }
+    else { let m = 0, m2 = 0; post.forEach((p, i) => { m += p * TH[i] * dT; m2 += p * TH[i] * TH[i] * dT; }); const v = Math.max(m2 - m * m, 1e-9), s = m * (1 - m) / v - 1; ca = m * s; cb = (1 - m) * s; }
+    let gap = 0, pk = 0, ppk = 0;
+    post.forEach((p, i) => { pk = Math.max(pk, p); if (TH[i] > 0.01 && TH[i] < 0.99) { gap = Math.max(gap, Math.abs(p - betaPdf(TH[i], ca, cb))); ppk = Math.max(ppk, prior[i]); } });
+    return { a, b, N1, N0, prior, lik, post, ca, cb, gap, pk, ppk, lpD: Math.log(Z) + mx };
+  }
+  function draw() {
+    const S = compute();
+    const ymax = yFreeze || Math.max(1.2, Math.min(12, Math.max(S.pk, S.ppk))) * 1.1;
+    curY = ymax;
+    const f = F = densFrame(svg, W, H, ymax, { yl: 'density' });
+    const idx = range(G).filter(i => i % 8 === 0 || i === G - 1), xs = idx.map(i => TH[i]);
+    const at = arr => x => arr[Math.min(G - 1, Math.round(x * G - 0.5))];
+    area(svg, f, xs, at(S.post), 'fill:var(--c1-soft)');
+    line(svg, f, xs, x => at(S.lik)(x) * 0.8 * ymax, `stroke:${C.lik};stroke-width:1.6`);
+    line(svg, f, xs, at(S.prior), `stroke:${C.pri};stroke-width:${mode === 'draw' ? 3 : 2.2}`);
+    line(svg, f, xs, at(S.post), `stroke:${C.pos};stroke-width:2.6`);
+    line(svg, f, GX, x => betaPdf(x, S.ca, S.cb), `stroke:${C.lik};stroke-width:1.8;stroke-dasharray:2 4`);
+    if (mode === 'draw') txt(svg, f.R - 4, f.T + 12, 'drag to paint the prior', 'drawhint', { 'text-anchor': 'end' });
+    else txt(svg, f.R - 4, f.T + 12, 'drag on the plot to start drawing', 'drawhint', { 'text-anchor': 'end' });
+    const rel = S.gap / S.pk;
+    $('#cj-stats').innerHTML =
+      stat('p(D) = area under prior × likelihood', sciLog(S.lpD), 'm') +
+      stat(mode === 'beta' ? 'closed form' : 'closest beta (moment match)', `Beta(${fm(S.ca)}, ${fm(S.cb)})`, 'b') +
+      stat('max gap, grid vs dotted', `${fmtS(100 * rel)}% of peak`, rel < 1e-3 ? 'g' : 'r');
+    const v = $('#cj-verdict');
+    if (mode === 'beta') { v.className = 'verdict ok'; v.textContent = `Conjugate: the grid posterior is exactly Beta(${fm(S.a)} + ${S.N1}, ${fm(S.b)} + ${S.N0}).`; }
+    else if (rel < 0.01) { v.className = 'verdict meh'; v.textContent = 'This drawn prior happens to be (nearly) a beta, so the posterior is too.'; }
+    else { v.className = 'verdict bad'; v.textContent = 'Not conjugate: no beta matches this posterior, so there is no counting shortcut.'; }
+  }
+  function paint(p) {
+    if (!F) return;
+    const t = clamp(F.iX(p.x), 0, 1), h = Math.max(0, Math.min(curY, F.iY(p.y))), k = Math.round(t * (K - 1));
+    if (lastK === null) ctrl[k] = h;
+    else { const lo = Math.min(lastK, k), hi = Math.max(lastK, k); for (let j = lo; j <= hi; j++) ctrl[j] = h; }
+    lastK = k; draw();
+  }
+  onDrag(svg, p => {
+    if (mode !== 'draw') { const a = sa.v, b = sb.v; ctrl = range(K).map(k => Math.min(curY, betaPdf(clamp(k / (K - 1), 0.004, 0.996), a, b))); segm.set('draw'); mode = 'draw'; }
+    else normCtrl();
+    yFreeze = curY; lastK = null; paint(p);
+  }, p => paint(p), () => { lastK = null; yFreeze = null; draw(); });
+  draw();
+})();
+
+/* =========================== 4.6.2.1 Bernoulli likelihood =========================== */
+(function () {
+  const svg = $('#be-plot'), W = 440, H = 280, R = rng(46201);
+  let theta = 0.15 + 0.7 * R(), seq = [1, 1, 0, 1, 1], shown = false, scale = 'lin', hov = null, fresh = 0;
+  const counts = () => { const N1 = seq.reduce((s, x) => s + x, 0); return { N1, N0: seq.length - N1, N: seq.length }; };
+  const flip = n => { for (let i = 0; i < n; i++) seq.push(R() < theta ? 1 : 0); fresh = n; render(); };
+  $('#be-f1').onclick = () => flip(1); $('#be-f10').onclick = () => flip(10);
+  $('#be-h').onclick = () => { seq.push(1); fresh = 1; render(); }; $('#be-t').onclick = () => { seq.push(0); fresh = 1; render(); };
+  $('#be-shuf').onclick = () => { for (let i = seq.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [seq[i], seq[j]] = [seq[j], seq[i]]; } fresh = seq.length; render(); };
+  $('#be-new').onclick = () => { theta = 0.05 + 0.9 * R(); seq = []; shown = false; fresh = 0; render(); };
+  $('#be-clr').onclick = () => { seq = []; fresh = 0; render(); };
+  seg('be-scale', v => { scale = v; fresh = 0; render(); });
+  $('#be-stats').addEventListener('click', e => { if (e.target.closest('.secret')) { shown = !shown; fresh = 0; render(); } });
+  let F = null;
+  svg.addEventListener('pointermove', e => { if (!F) return; const p = svgPt(svg, e), t = F.iX(p.x); hov = t >= 0 && t <= 1 ? clamp(t, 0.001, 0.999) : null; fresh = 0; render(); });
+  svg.addEventListener('pointerleave', () => { hov = null; fresh = 0; render(); });
+  function render() {
+    const { N1, N0, N } = counts();
+    $('#be-coins').innerHTML = coinsHTML(seq, fresh); fresh = 0;
+    const ll = t => N1 * (N1 ? Math.log(t) : 0) + N0 * (N0 ? Math.log(1 - t) : 0);
+    const mle = N ? N1 / N : NaN, llmax = N ? ll(clamp(mle, 1e-12, 1 - 1e-12)) : 0;
+    let f;
+    if (scale === 'lin') {
+      const ym = Math.exp(llmax) * 1.15;
+      f = densFrame(svg, W, H, ym, { yl: 'p(D | θ)', l: 58, yo: 50 });
+      area(svg, f, GX, t => Math.exp(ll(t)), 'fill:var(--sunk)');
+      line(svg, f, GX, t => Math.exp(ll(t)), `stroke:${C.lik};stroke-width:2.4`);
+    } else {
+      const lo = llmax - Math.max(6, Math.min(40, 3 + N)), hi = llmax + Math.max(0.5, (llmax - lo) * 0.06);
+      clear(svg); f = frame({ W, H, l: 58, r: 14, t: 14, b: 36, x: [0, 1], y: [lo, hi] });
+      axes(svg, f, { xt: XT, yt: ticksAB(lo, hi, 4), xl: 'θ', yl: 'log p(D | θ)', yo: 50, fy: v => neg(String(+v.toFixed(1))) });
+      line(svg, f, GX, ll, `stroke:${C.lik};stroke-width:2.4`);
+    }
+    F = f;
+    if (N) { vline(svg, f, mle, `stroke:${C.mi};stroke-width:1.5;stroke-dasharray:5 4`); txt(svg, f.X(mle) + (mle > 0.8 ? -4 : 4), f.T + 12, `MLE ${f2(mle)}`, 'lbl', { style: `fill:${C.mi}`, 'text-anchor': mle > 0.8 ? 'end' : 'start' }); }
+    if (shown) { vline(svg, f, theta, `stroke:${C.head};stroke-width:1.5;stroke-dasharray:2 3`); txt(svg, f.X(theta) + 4, f.T + 26, 'true θ', 'lbl', { style: `fill:${C.head}` }); }
+    if (hov != null) {
+      const v = scale === 'lin' ? Math.exp(ll(hov)) : ll(hov);
+      vline(svg, f, hov, 'stroke:var(--muted);stroke-width:1');
+      el('circle', { cx: f.X(hov), cy: clamp(f.Y(v), f.T, f.B), r: 4.5, style: `fill:${C.lik}` }, svg);
+      const fac = seq.slice(0, 14).map(y => `<span class="${y ? 'a' : 'mu'}">${(y ? hov : 1 - hov).toFixed(2)}</span>`).join(' × ');
+      $('#be-chain').innerHTML = N ? `θ = ${hov.toFixed(2)}: in toss order<br>${fac}${N > 14 ? ` × … (${N} factors)` : ''}<br>= <b>${sciLog(ll(hov))}</b><br>θ<sup>N₁</sup>(1 − θ)<sup>N₀</sup> = ${hov.toFixed(2)}${sup(N1)} × ${(1 - hov).toFixed(2)}${sup(N0)} = <b>${sciLog(ll(hov))}</b> <span class="ok">same</span>` : 'No data yet: the likelihood is the empty product, 1, for every θ.';
+      $('#be-hov').textContent = `θ = ${hov.toFixed(3)}   p(D | θ) = ${sciLog(ll(hov))}   log p(D | θ) = ${f2(ll(hov))}`;
+    } else { $('#be-chain').innerHTML = 'Hover over the plot to multiply the factors one toss at a time.'; $('#be-hov').textContent = 'Hover over the plot.'; }
+    $('#be-stats').innerHTML = stat('heads N₁', N1, 'a') + stat('tails N₀', N0) + stat('MLE N₁ / N', N ? f3(mle) : '—', 'm') + stat('peak p(D | θ)', N ? sciLog(llmax) : '1') + secretStat('true θ (click)', f2(theta), shown, 'be-sec');
+  }
+  render();
+})();
+
+/* =========================== 4.6.2.2 binomial likelihood =========================== */
+(function () {
+  const sp = $('#bi-pmf'), sl = $('#bi-lik');
+  const sN = slider('bi-n', v => v, () => { sY.el.max = sN.v; if (sY.v > sN.v) sY.set(sN.v); render(); });
+  const sY = slider('bi-y', v => v, render), sT = slider('bi-t', v => v.toFixed(2), render);
+  $('#bi-norm').addEventListener('change', render);
+  let F = null;
+  onDrag(sl, p => { if (!F) return false; sT.set(clamp(F.iX(p.x), 0, 1)); render(); }, p => { sT.set(clamp(F.iX(p.x), 0, 1)); render(); });
+  function render() {
+    const N = sN.v, y = Math.min(sY.v, N), t = sT.v, norm = $('#bi-norm').checked, lc = lchoose(N, y);
+    /* pmf */
+    const pm = range(N + 1).map(k => binPmf(k, N, t)), ym = Math.max(...pm) * 1.18;
+    clear(sp);
+    const f = frame({ W: 380, H: 260, l: 44, r: 10, t: 14, b: 36, x: [-0.5, N + 0.5], y: [0, ym] });
+    const xt = N <= 12 ? range(N + 1) : range(N + 1).filter(k => k % 5 === 0);
+    axes(sp, f, { xt, yt: ticksAB(0, ym, 4), xl: 'number of heads', fy: fmtS });
+    const bw = (f.X(1) - f.X(0)) * 0.78;
+    pm.forEach((p, k) => el('rect', { x: f.X(k) - bw / 2, y: f.Y(p), width: bw, height: f.B - f.Y(p), rx: 1.5, style: k === y ? `fill:${C.pos}` : 'fill:var(--muted);opacity:.35' }, sp));
+    txt(sp, f.X(y), f.Y(pm[y]) - 5, fmtS(pm[y]), 'lbl', { 'text-anchor': 'middle', style: `fill:${C.pos}` });
+    /* likelihood in theta */
+    const lb = th => Math.exp(y * (y ? Math.log(th) : 0) + (N - y) * (N - y ? Math.log(1 - th) : 0));
+    const zb = Math.exp(lbeta(y + 1, N - y + 1));          /* integral of the Bernoulli kernel */
+    const fb = norm ? th => lb(th) / zb : th => Math.exp(lc) * lb(th);
+    const fr = norm ? th => lb(th) / zb : lb;
+    const ymx = peakOf(fb) * 1.15 || 1;
+    F = densFrame(sl, 380, 260, ymx, { yl: norm ? 'density' : 'likelihood', l: 52, yo: 44 });
+    line(sl, F, GX, fb, `stroke:${C.pos};stroke-width:3`);
+    line(sl, F, GX, fr, `stroke:${C.lik};stroke-width:1.8${norm ? ';stroke-dasharray:6 5' : ''}`);
+    vline(sl, F, t, 'stroke:var(--muted);stroke-width:1');
+    el('circle', { cx: F.X(t), cy: clamp(F.Y(fb(t)), F.T, F.B), r: 5, style: `fill:${C.pos}` }, sl);
+    if (!norm) el('circle', { cx: F.X(t), cy: clamp(F.Y(fr(t)), F.T, F.B), r: 3.5, style: `fill:${C.lik}` }, sl);
+    $('#bi-stats').innerHTML = stat(`C(${N}, ${y})`, sciLog(lc), 'b') + stat(`Bin(${y} | ${N}, ${t.toFixed(2)}) = bar height`, fmtS(binPmf(y, N, t)), 'b') +
+      stat(`θ^${y}(1 − θ)^${N - y}`, sciLog(Math.log(lb(t)))) + stat('binomial ÷ Bernoulli', `${sciLog(lc)} at every θ`, 'm') + stat('MLE y / N (both)', f3(y / N), 'g');
+  }
+  render();
+})();
+
+/* =========================== 4.6.2.3 the beta prior =========================== */
+(function () {
+  const svg = $('#pr-plot');
+  const sa = slider('pr-a', fm, render), sb = slider('pr-b', fm, render);
+  $('#pr-pre').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sa.set(+b.dataset.a); sb.set(+b.dataset.b); render(); });
+  function render() {
+    const a = sa.v, b = sb.v, fy = x => betaPdf(x, a, b);
+    const ym = Math.max(1.3, peakOf(fy, 8) * 1.12);
+    const f = densFrame(svg, 440, 270, ym, { yl: 'Beta(θ | a, b)' });
+    area(svg, f, GX, fy, 'fill:var(--c0-soft)');
+    line(svg, f, GX, fy, `stroke:${C.pri};stroke-width:2.6`);
+    const mu = betaMean(a, b), md = betaMode(a, b);
+    vline(svg, f, mu, `stroke:${C.mi};stroke-width:1.5;stroke-dasharray:5 4`);
+    txt(svg, f.X(mu) + (mu > 0.75 ? -4 : 4), f.T + 12, `mean ${f2(mu)}`, 'lbl', { style: `fill:${C.mi}`, 'text-anchor': mu > 0.75 ? 'end' : 'start' });
+    if (md.ok) el('circle', { cx: f.X(md.v), cy: clamp(f.Y(fy(md.v)), f.T, f.B), r: 5, style: `fill:${C.pri}` }, svg);
+    if (peakOf(fy) > 8) txt(svg, f.L + 6, f.T + 12, '↑ curve continues off the top', 'drawhint');
+    $$('#pr-pre button').forEach(x => x.classList.toggle('on', +x.dataset.a === a && +x.dataset.b === b));
+    $('#pr-stats').innerHTML = stat('mean a / (a + b)', f3(mu), 'm') + stat('mode', md.ok ? f3(md.v) : md.s, 'r') + stat('std. dev.', f3(Math.sqrt(betaVar(a, b)))) + stat('strength N̆ = a + b', fm(a + b), 'a') + stat('B(a, b)', sciLog(lbeta(a, b)));
+    const nh = Math.min(40, Math.round(a)), nt = Math.min(40, Math.round(b));
+    $('#pr-coins').innerHTML = `<span class="mini" style="align-self:center;margin-right:6px">pseudo counts ≈</span>` + '<span class="coin p">H</span>'.repeat(nh) + '<span class="coin p" style="border-color:var(--muted);color:var(--muted)">T</span>'.repeat(nt) +
+      ((a % 1 || b % 1) ? `<span class="mini" style="align-self:center;margin-left:6px">(a, b need not be whole numbers)</span>` : '');
+  }
+  render();
+})();
+
+/* =========================== 4.6.2.4 posterior: sequential updating =========================== */
+(function () {
+  const svg = $('#po-plot'), R = rng(46204);
+  let theta = 0.1 + 0.8 * R(), seq = [], shown = false;
+  const sa = slider('po-a', fm, render), sb = slider('po-b', fm, render);
+  const flip = n => { for (let i = 0; i < n; i++) seq.push(R() < theta ? 1 : 0); render(); };
+  $('#po-f1').onclick = () => flip(1); $('#po-f10').onclick = () => flip(10); $('#po-f100').onclick = () => flip(100);
+  $('#po-h').onclick = () => { seq.push(1); render(); }; $('#po-t').onclick = () => { seq.push(0); render(); };
+  $('#po-undo').onclick = () => { seq.pop(); render(); };
+  $('#po-new').onclick = () => { theta = 0.05 + 0.9 * R(); seq = []; shown = false; render(); };
+  $('#po-clr').onclick = () => { seq = []; render(); };
+  $('#po-stats').addEventListener('click', e => { if (e.target.closest('.secret')) { shown = !shown; render(); } });
+  function render() {
+    const a = sa.v, b = sb.v, N = seq.length, N1 = seq.reduce((s, x) => s + x, 0), N0 = N - N1, A = a + N1, B = b + N0;
+    const post = x => betaPdf(x, A, B), pri = x => betaPdf(x, a, b);
+    const ym = Math.max(1.3, Math.max(peakOf(post, 60), peakOf(pri, 8)) * 1.1);
+    const f = densFrame(svg, 440, 280, ym, { yl: 'density' });
+    /* earlier posteriors, faded */
+    let h1 = N1, h0 = N0;
+    for (let k = 1; k <= Math.min(6, N); k++) { const y = seq[N - k]; if (y) h1--; else h0--; const aa = a + h1, bb = b + h0; line(svg, f, GX, x => betaPdf(x, aa, bb), `stroke:${C.pos};stroke-width:1.4;opacity:${(0.5 - k * 0.07).toFixed(2)}`); }
+    line(svg, f, GX, pri, `stroke:${C.pri};stroke-width:2;stroke-dasharray:6 4`);
+    area(svg, f, GX, post, 'fill:var(--c1-soft)');
+    line(svg, f, GX, post, `stroke:${C.pos};stroke-width:2.8`);
+    if (shown) { vline(svg, f, theta, `stroke:${C.head};stroke-width:1.8;stroke-dasharray:2 3`); txt(svg, f.X(theta) + 4, f.T + 12, 'true θ', 'lbl', { style: `fill:${C.head}` }); }
+    txt(svg, f.R - 4, f.T + 12, `prior Beta(${fm(a)}, ${fm(b)})`, 'lbl', { 'text-anchor': 'end', style: `fill:${C.pri}` });
+    txt(svg, f.R - 4, f.T + 28, `posterior Beta(${fm(A)}, ${fm(B)})`, 'lbl', { 'text-anchor': 'end', style: `fill:${C.pos}` });
+    const tot = A + B;
+    $('#po-stack').innerHTML = [['ph', a, `a=${fm(a)}`], ['dh', N1, `N₁=${N1}`], ['dt', N0, `N₀=${N0}`], ['pt', b, `b=${fm(b)}`]].map(([c, v, l]) => `<span class="${c}" style="flex-grow:${v};flex-basis:0" title="${l}">${v / tot > 0.07 ? l : ''}</span>`).join('');
+    $('#po-stacklab').innerHTML = `<span>a′ = a + N₁ = ${fm(A)}</span><span>prior strength N̆ = ${fm(a + b)}, data N = ${N}</span><span>b′ = b + N₀ = ${fm(B)}</span>`;
+    const md = betaMode(A, B);
+    $('#po-stats').innerHTML = stat('posterior', `Beta(${fm(A)}, ${fm(B)})`, 'b') + stat('mean a′ / (a′ + b′)', f3(A / tot), 'm') + stat('MAP', md.ok ? f3(md.v) : md.s, 'b') + stat('std. dev.', f3(Math.sqrt(betaVar(A, B)))) + secretStat('true θ (click)', f2(theta), shown, 'po-sec');
+    /* chain of updates */
+    const K = Math.min(8, N); let s = '';
+    let c1 = N1, c0 = N0; const steps = [];
+    for (let k = 0; k < K; k++) { const y = seq[N - 1 - k]; steps.unshift({ y, A: a + c1, B: b + c0 }); if (y) c1--; else c0--; }
+    s = (N > K ? '<span class="mu">… </span>' : '') + `Beta(${fm(a + c1)}, ${fm(b + c0)})`;
+    steps.forEach(st => { s += ` <span class="${st.y ? 'a' : 'mu'}">→${st.y ? 'H' : 'T'}→</span> Beta(${fm(st.A)}, ${fm(st.B)})`; });
+    $('#po-chain').innerHTML = N ? s + `<br><span class="mu">batch: Beta(${fm(a)} + ${N1}, ${fm(b)} + ${N0}) = Beta(${fm(A)}, ${fm(B)}), the same.</span>` : `No data: the posterior is the prior, Beta(${fm(a)}, ${fm(b)}). Flip to update it.`;
+  }
+  render();
+})();
+
+/* =========================== 4.6.2.5 example: Fig. 4.10 =========================== */
+(function () {
+  const sn1 = slider('ex-n1', v => v, render), sn0 = slider('ex-n0', v => v, render), sa = slider('ex-a', fm, render), sb = slider('ex-b', fm, render);
+  $('#ex-ov').addEventListener('change', render);
+  $('#ex-book').onclick = () => { sn1.set(4); sn0.set(1); sa.set(2); sb.set(2); render(); };
+  function panel(svg, a, b, N1, N0, ov) {
+    const A = a + N1, B = b + N0, pri = x => betaPdf(x, a, b), post = x => betaPdf(x, A, B);
+    const lik = x => Math.exp(N1 * (N1 ? Math.log(x) : 0) + N0 * (N0 ? Math.log(1 - x) : 0));
+    const ymL = Math.max(1.3, Math.max(peakOf(pri, 8), peakOf(post, 40)) * 1.12), ymR = peakOf(lik) * 1.12 || 1.12;
+    const f = densFrame(svg, 380, 270, ymL, { yl: 'Prior/Posterior', r: 52 });
+    const fR = frame({ W: 380, H: 270, l: 44, r: 52, t: 14, b: 36, x: [0, 1], y: [0, ymR] });
+    el('line', { x1: f.R, x2: f.R, y1: f.T, y2: f.B, class: 'base' }, svg);
+    ticksAB(0, ymR, 4).forEach(v => txt(svg, f.R + 5, fR.Y(v) + 4, fmtS(v), 'ax', { 'text-anchor': 'start' }));
+    txt(svg, f.R + 46, (f.T + f.B) / 2, 'Likelihood', 'axl', { 'text-anchor': 'middle', transform: `rotate(90 ${f.R + 46} ${(f.T + f.B) / 2})` });
+    line(svg, f, GX, pri, `stroke:${C.pri};stroke-width:2.4`);
+    line(svg, fR, GX, lik, `stroke:${C.lik};stroke-width:2`);
+    line(svg, f, GX, post, `stroke:${C.pos};stroke-width:2.6`);
+    if (ov) line(svg, f, GX, x => betaPdf(x, N1 + 1, N0 + 1), `stroke:${C.mi};stroke-width:2.2;stroke-dasharray:6 4`);
+    txt(svg, (f.L + f.R) / 2, f.T - 2, `N0:${N0}, N1:${N1}`, 'ax', { 'text-anchor': 'middle' });
+    const lx = A / (A + B) > 0.55 ? f.L + 8 : f.R - 150;
+    [[`prior Beta(${fm(a)}, ${fm(b)})`, C.pri], ['likelihood Bernoulli', C.lik], [`posterior Beta(${fm(A)}, ${fm(B)})`, C.pos]].forEach(([s, c], i) => {
+      el('line', { x1: lx, x2: lx + 16, y1: f.T + 14 + i * 15, y2: f.T + 14 + i * 15, style: `stroke:${c};stroke-width:2.4` }, svg);
+      txt(svg, lx + 20, f.T + 18 + i * 15, s, 'ax', { class: 'ax halo', style: 'fill:var(--ink)' });
+    });
+    const md = betaMode(A, B), lpD = lbeta(A, B) - lbeta(a, b);
+    return { A, B, md, lpD };
+  }
+  function render() {
+    const N1 = sn1.v, N0 = sn0.v, ov = $('#ex-ov').checked;
+    const ra = panel($('#ex-a-plot'), sa.v, sb.v, N1, N0, ov), rb = panel($('#ex-b-plot'), 1, 1, N1, N0, ov);
+    $('#ex-cap-a').textContent = `(a) Beta(${fm(sa.v)}, ${fm(sb.v)}) prior`;
+    $('#ex-cap-b').textContent = '(b) uniform Beta(1, 1) prior';
+    const st = r => stat('posterior', `Beta(${fm(r.A)}, ${fm(r.B)})`, 'b') + stat('mode', r.md.ok ? f3(r.md.v) : r.md.s, 'b') + stat('mean', f3(r.A / (r.A + r.B)), 'm');
+    $('#ex-a-stats').innerHTML = st(ra) + stat('p(D) for the sequence', sciLog(ra.lpD));
+    $('#ex-b-stats').innerHTML = st(rb) + stat('posterior ÷ likelihood = 1 / p(D)', fmtS(Math.exp(-rb.lpD)), 'g');
+  }
+  render();
+})();
+
+/* =========================== 4.6.2.6 MAP =========================== */
+(function () {
+  const sa = slider('mp-a', fm, render), sb = slider('mp-b', fm, render), sn1 = slider('mp-n1', v => v, render), sn0 = slider('mp-n0', v => v, render);
+  $('#mp-pre').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; sa.set(+b.dataset.a); sb.set(+b.dataset.b); sn1.set(+b.dataset.n1); sn0.set(+b.dataset.n0); render(); });
+  function render() {
+    const a = sa.v, b = sb.v, N1 = sn1.v, N0 = sn0.v, N = N1 + N0, A = a + N1, B = b + N0;
+    $$('#mp-pre button').forEach(x => x.classList.toggle('on', +x.dataset.a === a && +x.dataset.b === b && +x.dataset.n1 === N1 && +x.dataset.n0 === N0));
+    const xs = range(401).map(i => 0.001 + 0.998 * i / 400);
+    const lpr = t => (a - 1) * Math.log(t) + (b - 1) * Math.log(1 - t);
+    const lli = t => (N1 ? N1 * Math.log(t) : 0) + (N0 ? N0 * Math.log(1 - t) : 0);
+    const mx = fn => Math.max(...xs.map(fn));
+    const m1 = mx(lpr), m2 = mx(lli), sum = t => lpr(t) + lli(t), m3 = mx(sum);
+    const svg = $('#mp-log'); clear(svg);
+    const f = frame({ W: 380, H: 270, l: 44, r: 12, t: 14, b: 36, x: [0, 1], y: [-12, 1] });
+    axes(svg, f, { xt: XT, yt: [-12, -8, -4, 0], xl: 'θ', yl: 'log density + const', fy: v => neg(String(v)) });
+    line(svg, f, xs, t => lpr(t) - m1, `stroke:${C.pri};stroke-width:2.2`);
+    line(svg, f, xs, t => lli(t) - m2, `stroke:${C.lik};stroke-width:2`);
+    line(svg, f, xs, t => sum(t) - m3, `stroke:${C.pos};stroke-width:2.8`);
+    const md = betaMode(A, B);
+    const mapv = md.ok ? md.v : md.v === 0 || md.v === 1 ? md.v : NaN;
+    if (isFinite(mapv)) { el('circle', { cx: f.X(mapv), cy: f.Y(0), r: 5.5, style: `fill:${C.pos}` }, svg); txt(svg, f.X(mapv) + (mapv > 0.7 ? -8 : 8), f.Y(0) + 16, 'argmax', 'lbl', { style: `fill:${C.pos}`, 'text-anchor': mapv > 0.7 ? 'end' : 'start' }); }
+    /* posterior */
+    const sp = $('#mp-post'), post = x => betaPdf(x, A, B);
+    const g = densFrame(sp, 380, 270, Math.max(1.3, peakOf(post, 30) * 1.12), { yl: 'density' });
+    area(sp, g, GX, post, 'fill:var(--c1-soft)'); line(sp, g, GX, post, `stroke:${C.pos};stroke-width:2.6`);
+    const mean = A / (A + B), mle = N ? N1 / N : NaN;
+    if (isFinite(mapv)) { vline(sp, g, mapv, `stroke:${C.pos};stroke-width:1.4`); el('circle', { cx: g.X(mapv), cy: clamp(g.Y(post(clamp(mapv, 0.0005, 0.9995))), g.T, g.B), r: 5, style: `fill:${C.pos}` }, sp); }
+    vline(sp, g, mean, `stroke:${C.mi};stroke-width:1.4;stroke-dasharray:5 4`); el('circle', { cx: g.X(mean), cy: clamp(g.Y(post(mean)), g.T, g.B), r: 4.5, style: `fill:${C.mi}` }, sp);
+    if (N) el('circle', { cx: g.X(mle), cy: g.B, r: 6, style: `fill:var(--surface);stroke:${C.lik};stroke-width:2` }, sp);
+    /* equation */
+    const num = A - 1, den = A - 1 + B - 1;
+    let s = `θ̂<sub>map</sub> = (a + N₁ − 1) / (a + N₁ − 1 + b + N₀ − 1) = (${fm(a)} + ${N1} − 1) / (${fm(a)} + ${N1} − 1 + ${fm(b)} + ${N0} − 1) = ${fm(num)} / ${fm(den)}`;
+    s += md.ok ? ` = <b class="qc">${f3(md.v)}</b>` : ` <span class="bad">→ formula needs a′, b′ > 1; the mode is ${md.s}</span>`;
+    s += `<br>θ̂<sub>mle</sub> = N₁ / N = ${N ? `${N1} / ${N} = <b>${f3(mle)}</b>` : '<span class="bad">undefined (N = 0)</span>'}${N && N1 === 0 ? ' <span class="bad">← predicts heads never happen</span>' : ''}${N && N0 === 0 ? ' <span class="bad">← predicts tails never happen</span>' : ''}`;
+    s += `<br>add-one (N₁ + 1) / (N + 2) = ${N1 + 1} / ${N + 2} = ${f3((N1 + 1) / (N + 2))}${a === 2 && b === 2 ? ' <span class="ok">= MAP, since the prior is Beta(2, 2)</span>' : ''}${a === 1 && b === 1 ? ' <span class="ok">= posterior mean with this uniform prior (§4.6.2.9)</span>' : ''}`;
+    s += `<br><span class="mu">posterior mean a′ / (a′ + b′) = ${fm(A)} / ${fm(A + B)} = ${f3(mean)}</span>`;
+    $('#mp-eq').innerHTML = s;
+  }
+  render();
+})();
+
+/* =========================== 4.6.2.7 posterior mean =========================== */
+(function () {
+  const sm = slider('mn-m', v => v.toFixed(2), render), ss = slider('mn-s', fm, render);
+  const sn = slider('mn-n', v => v, () => { const r = sn1.v / Math.max(1, +sn1.el.max); sn1.el.max = sn.v; sn1.set(Math.round(r * sn.v)); render(); });
+  const sn1 = slider('mn-n1', v => v, render);
+  function render() {
+    const m = sm.v, S = ss.v, N = sn.v, N1 = Math.min(sn1.v, N), a = m * S, b = (1 - m) * S;
+    const lam = S / (S + N), mle = N ? N1 / N : NaN, mean = (a + N1) / (S + N);
+    /* rope */
+    const svg = $('#mn-rope'); clear(svg);
+    const X = lin(0, 1, 40, 720), y0 = 78;
+    el('line', { x1: X(0), x2: X(1), y1: y0, y2: y0, class: 'base' }, svg);
+    [0, 0.25, 0.5, 0.75, 1].forEach(v => { el('line', { x1: X(v), x2: X(v), y1: y0 - 4, y2: y0 + 4, class: 'base' }, svg); txt(svg, X(v), y0 + 20, fmtT(v), 'ax', { 'text-anchor': 'middle' }); });
+    if (N) {
+      el('line', { x1: X(m), x2: X(mle), y1: y0, y2: y0, style: 'stroke:var(--mi-soft);stroke-width:12;stroke-linecap:round' }, svg);
+      el('line', { x1: X(m), x2: X(mean), y1: y0 - 18, y2: y0 - 18, style: `stroke:${C.pri};stroke-width:2` }, svg);
+      el('line', { x1: X(mean), x2: X(mle), y1: y0 - 18, y2: y0 - 18, style: `stroke:${C.lik};stroke-width:2` }, svg);
+      const mid1 = (X(m) + X(mean)) / 2, mid2 = (X(mean) + X(mle)) / 2;
+      if (Math.abs(X(m) - X(mean)) > 50) txt(svg, mid1, y0 - 24, `1 − λ = ${f2(1 - lam)}`, 'ax', { 'text-anchor': 'middle' });
+      if (Math.abs(X(mle) - X(mean)) > 50) txt(svg, mid2, y0 - 24, `λ = ${f2(lam)}`, 'ax', { 'text-anchor': 'middle' });
+      el('circle', { cx: X(mle), cy: y0, r: 8, style: `fill:var(--surface);stroke:${C.lik};stroke-width:2.4` }, svg);
+      txt(svg, X(mle), y0 + 38, `MLE ${f2(mle)}`, 'lbl', { 'text-anchor': 'middle', style: `fill:${C.lik}` });
+    }
+    el('circle', { cx: X(m), cy: y0, r: 7, style: `fill:${C.pri}` }, svg);
+    txt(svg, X(m), y0 + 38 + (N && Math.abs(X(m) - X(mle)) < 90 ? 14 : 0), `prior mean ${f2(m)}`, 'lbl', { 'text-anchor': 'middle', style: `fill:${C.pri}` });
+    el('circle', { cx: X(mean), cy: y0, r: 7, style: `fill:${C.pos};stroke:var(--surface);stroke-width:2` }, svg);
+    txt(svg, X(mean), y0 - 40, `E[θ | D] = ${f3(mean)}`, 'lbl', { 'text-anchor': 'middle', style: `fill:${C.pos}` });
+    /* shrinkage path */
+    const sp = $('#mn-path'); clear(sp);
+    const Nmax = Math.max(40, N * 2), f = frame({ W: 420, H: 250, l: 44, r: 12, t: 14, b: 36, x: [0, Nmax], y: [0, 1] });
+    axes(sp, f, { xt: ticksAB(0, Nmax, 5), yt: [0, 0.25, 0.5, 0.75, 1], xl: 'N (same fraction of heads)', yl: 'E[θ | D]' });
+    el('line', { x1: f.L, x2: f.R, y1: f.Y(m), y2: f.Y(m), style: `stroke:${C.pri};stroke-width:1.5;stroke-dasharray:5 4` }, sp);
+    if (N) {
+      el('line', { x1: f.L, x2: f.R, y1: f.Y(mle), y2: f.Y(mle), style: `stroke:${C.lik};stroke-width:1.5;stroke-dasharray:5 4` }, sp);
+      line(sp, f, range(201).map(i => Nmax * i / 200), n => (a + n * mle) / (S + n), `stroke:${C.pos};stroke-width:2.6`);
+      el('circle', { cx: f.X(N), cy: f.Y(mean), r: 5.5, style: `fill:${C.pos}` }, sp);
+      txt(sp, f.R - 4, f.Y(mle) + (mle > m ? -6 : 14), 'MLE', 'lbl', { 'text-anchor': 'end', style: `fill:${C.lik}` });
+    }
+    txt(sp, f.R - 4, f.Y(m) + (N && mle > m ? 14 : -6), 'prior mean m', 'lbl', { 'text-anchor': 'end', style: `fill:${C.pri}` });
+    const md = betaMode(a + N1, b + N - N1);
+    $('#mn-stats').innerHTML = stat('prior Beta(a, b)', `(${fm(a)}, ${fm(b)})`, 'r') + stat('λ = N̆ / (N̆ + N)', f3(lam), 'm') + stat('posterior mean', f3(mean), 'b') + stat('posterior mode', md.ok ? f3(md.v) : md.s) + stat('MLE', N ? f3(mle) : '—');
+    $('#mn-eq').innerHTML = N ? `E[θ | D] = λ m + (1 − λ) θ̂<sub>mle</sub><br>= <span class="pc">${f3(lam)} × ${f2(m)}</span> + <span class="lc">${f3(1 - lam)} × ${f3(mle)}</span> = <b class="qc">${f3(mean)}</b><br><span class="mu">= (a + N₁) / (N̆ + N) = (${fm(a)} + ${N1}) / (${fm(S)} + ${N})</span>` : 'N = 0: no data, λ = 1, and the posterior mean is the prior mean.';
+  }
+  render();
+})();
+
+/* =========================== 4.6.2.8 posterior variance =========================== */
+(function () {
+  const R = rng(46208);
+  let N1 = 0, N0 = 0, hist = [];
+  const st = slider('va-t', v => v.toFixed(2), () => { N1 = N0 = 0; hist = []; render(); }), sa = slider('va-a', fm, () => { rebuild(); render(); });
+  const seExact = (n1, n0) => { const a = sa.v; return Math.sqrt(betaVar(a + n1, a + n0)); };
+  function rebuild() { /* recompute recorded se values for the new prior from the stored counts */ hist = hist.map(h => ({ N: h.N, n1: h.n1, se: seExact(h.n1, h.N - h.n1) })); }
+  function flip(n) {
+    for (let i = 0; i < n; i++) {
+      if (R() < st.v) N1++; else N0++;
+      const N = N1 + N0;
+      if (N <= 30 || N % Math.ceil(N / 30) === 0) hist.push({ N, n1: N1, se: seExact(N1, N0) });
+    }
+    render();
+  }
+  $('#va-f10').onclick = () => flip(10); $('#va-f100').onclick = () => flip(100); $('#va-f1000').onclick = () => flip(1000);
+  $('#va-clr').onclick = () => { N1 = N0 = 0; hist = []; render(); };
+  flip(10);
+  function render() {
+    const a = sa.v, t = st.v, N = N1 + N0, A = a + N1, B = a + N0, mean = A / (A + B), se = Math.sqrt(betaVar(A, B));
+    /* posterior with band */
+    const sp = $('#va-post'), post = x => betaPdf(x, A, B);
+    const f = densFrame(sp, 380, 250, Math.max(1.3, peakOf(post, 200) * 1.12), { yl: 'density' });
+    const lo = clamp(mean - 2 * se, 0, 1), hi = clamp(mean + 2 * se, 0, 1);
+    el('rect', { x: f.X(lo), y: f.T, width: f.X(hi) - f.X(lo), height: f.B - f.T, style: 'fill:var(--c1-soft)' }, sp);
+    const xs = range(801).map(i => 0.0005 + 0.999 * i / 800);
+    line(sp, f, xs, post, `stroke:${C.pos};stroke-width:2.4`);
+    vline(sp, f, t, `stroke:${C.head};stroke-width:1.8;stroke-dasharray:2 3`);
+    txt(sp, f.X(t) + (t > 0.8 ? -4 : 4), f.T + 12, 'true θ', 'lbl', { style: `fill:${C.head}`, 'text-anchor': t > 0.8 ? 'end' : 'start' });
+    txt(sp, f.X(mean), f.B - 6, '±2 se', 'ax', { 'text-anchor': 'middle', class: 'ax halo' });
+    /* log-log se vs N */
+    const sl = $('#va-ll'); clear(sl);
+    const g = frame({ W: 380, H: 250, l: 48, r: 12, t: 14, b: 36, x: [0, 4], y: [-3, Math.log10(0.5)] });
+    axes(sl, g, { xt: [0, 1, 2, 3, 4], yt: [-3, -2, -1], fx: v => ['1', '10', '100', '1,000', '10⁴'][v], fy: v => ({ '-3': '0.001', '-2': '0.01', '-1': '0.1' })[v], xl: 'N (log scale)', yl: 'standard error (log)', yo: 40 });
+    line(sl, g, range(101).map(i => 4 * i / 100), lx => Math.log10(Math.sqrt(t * (1 - t) / 10 ** lx)), `stroke:${C.lik};stroke-width:2`);
+    txt(sl, g.X(2.6), g.Y(Math.log10(Math.sqrt(t * (1 - t) / 10 ** 2.6))) - 10, 'slope −½', 'lbl', { style: `fill:${C.lik}` });
+    hist.forEach(h => el('circle', { cx: g.X(Math.log10(h.N)), cy: clamp(g.Y(Math.log10(h.se)), g.T, g.B), r: 3, style: `fill:${C.pos};opacity:.8` }, sl));
+    if (N) el('circle', { cx: g.X(Math.log10(N)), cy: clamp(g.Y(Math.log10(se)), g.T, g.B), r: 6, style: `fill:none;stroke:${C.pos};stroke-width:2.2` }, sl);
+    /* se vs theta-hat */
+    const sh = $('#va-th'); clear(sh);
+    const Nn = Math.max(1, N), ymx = Math.sqrt(0.25 / Nn) * 1.2;
+    const h = frame({ W: 420, H: 200, l: 52, r: 12, t: 12, b: 36, x: [0, 1], y: [0, ymx] });
+    axes(sh, h, { xt: XT, yt: ticksAB(0, ymx, 3), xl: 'θ̂', yl: 'approx. se', yo: 44, fy: fmtS });
+    line(sh, h, range(201).map(i => i / 200), x => Math.sqrt(x * (1 - x) / Nn), `stroke:${C.lik};stroke-width:2.2`);
+    const mle = N ? N1 / N : NaN;
+    if (N) el('circle', { cx: h.X(mle), cy: h.Y(Math.sqrt(mle * (1 - mle) / N)), r: 5.5, style: `fill:${C.pos}` }, sh);
+    txt(sh, h.X(0.5), h.T + 12, `N = ${Nn}`, 'ax', { 'text-anchor': 'middle' });
+    const appr = N ? Math.sqrt(mle * (1 - mle) / N) : NaN;
+    $('#va-stats').innerHTML = stat('N', N.toLocaleString('en-US'), 'a') + stat('exact se (4.126)', f3(se) === '0.000' ? sci(se) : f3(se), 'b') + stat('approx. √(θ̂(1−θ̂)/N) (4.128)', N ? (appr < 5e-4 ? sci(appr) : f3(appr)) : '—') +
+      stat('posterior mean ± 2 se', `${f3(mean)} ± ${f3(2 * se)}`, 'm') + stat('true θ inside the band?', t >= lo && t <= hi ? 'yes' : 'no', t >= lo && t <= hi ? 'g' : 'r');
+  }
+  render();
+})();
+
+/* =========================== 4.6.2.9a Laplace's rule tree (Fig. 4.11) =========================== */
+(function () {
+  const svg = $('#tr-svg'), D = 4;
+  let path = [], pa = 1;
+  const pseg = seg('tr-prior', v => { pa = +v; render(); });
+  const pos = (t, j) => ({ x: 380 + (j - t / 2) * 152, y: 34 + t * 78 });
+  const node = () => { const t = path.length, n1 = path.filter(x => x).length; return { t, n1, n0: t - n1, j: t - n1 }; };
+  $('#tr-h').onclick = () => { if (path.length < D) { path.push(1); render(); } };
+  $('#tr-t').onclick = () => { if (path.length < D) { path.push(0); render(); } };
+  $('#tr-back').onclick = () => { path.pop(); render(); };
+  $('#tr-reset').onclick = () => { path = []; render(); };
+  svg.addEventListener('click', e => { const g = e.target.closest('.nd'); if (!g) return; const t = +g.dataset.t, j = +g.dataset.j; path = [...new Array(t - j).fill(1), ...new Array(j).fill(0)]; render(); });
+  function frac(n, d) { if (Number.isInteger(n) && Number.isInteger(d)) { const g = gcd(n, d) || 1; return `${n / g}/${d / g}`; } return f3(n / d); }
+  function render() {
+    clear(svg);
+    const a = pa, b = pa, cur = node();
+    /* path cells for highlight */
+    const on = new Set(); let t1 = 0;
+    path.forEach((y, k) => { const jFrom = k - t1; if (y) t1++; const jTo = (k + 1) - t1; on.add(`${k},${jFrom}-${k + 1},${jTo}`); });
+    for (let t = 0; t < D; t++) for (let j = 0; j <= t; j++) {
+      const p = pos(t, j);
+      [[j, 'H'], [j + 1, 'T']].forEach(([jj, lab]) => {
+        const q = pos(t + 1, jj), hl = on.has(`${t},${j}-${t + 1},${jj}`);
+        el('path', { d: `M${p.x},${p.y + 22}C${p.x},${p.y + 48} ${q.x},${q.y - 44} ${q.x},${q.y - 22}`, class: 'edge' + (hl ? ' on' : '') }, svg);
+        txt(svg, (p.x + q.x) / 2 + (lab === 'H' ? -10 : 10), (p.y + q.y) / 2 + 4, lab, 'ax', { 'text-anchor': 'middle', style: lab === 'H' ? 'fill:var(--gap)' : '' });
+      });
+    }
+    for (let t = 0; t <= D; t++) for (let j = 0; j <= t; j++) {
+      const p = pos(t, j), n1 = t - j, n0 = j, ph = (n1 + a) / (t + a + b);
+      const g = el('g', { class: 'nd' + (cur.t === t && cur.j === j ? ' on' : ''), 'data-t': t, 'data-j': j, tabindex: 0, role: 'button', 'aria-label': `history ${n1} heads ${n0} tails` }, svg);
+      el('rect', { x: p.x - 54, y: p.y - 22, width: 108, height: 44, rx: 7, class: 'fr' }, g);
+      txt(g, p.x, p.y - 7, `(${n1},${n0})`, 'lbl', { 'text-anchor': 'middle' });
+      const bw = 88, bx = p.x - 44;
+      el('rect', { x: bx, y: p.y + 2, width: bw * ph, height: 12, style: `fill:${C.head}` }, g);
+      el('rect', { x: bx + bw * ph, y: p.y + 2, width: bw * (1 - ph), height: 12, style: 'fill:var(--muted);opacity:.55' }, g);
+    }
+    /* chain */
+    let s = '', lp = 0, nums = 1, dens = 1, c1 = 0;
+    path.forEach((y, k) => {
+      const pnum = (y ? c1 : k - c1) + a, pden = k + a + b;
+      s += `${k ? ' × ' : ''}<span class="${y ? 'a' : 'mu'}">p(${y ? 'H' : 'T'} | ${c1},${k - c1}) = ${frac(pnum, pden)}</span>`;
+      lp += Math.log(pnum / pden); nums *= pnum; dens *= pden; if (y) c1++;
+    });
+    const phn = (cur.n1 + a) / (cur.t + a + b);
+    const mleTxt = cur.t ? `${cur.n1}/${cur.t} = ${f3(cur.n1 / cur.t)}${cur.n0 === 0 ? ' <span class="bad">(tails "impossible")</span>' : cur.n1 === 0 ? ' <span class="bad">(heads "impossible")</span>' : ''}` : 'undefined';
+    $('#tr-chain').innerHTML = `At h<sub>${cur.t}</sub> = (${cur.n1},${cur.n0}): p(next = H) = (N₁ + ${fm(a)}) / (t + ${fm(a + b)}) = <b class="hc">${frac(cur.n1 + a, cur.t + a + b)}</b>  ·  plug-in MLE would say ${mleTxt}` +
+      (path.length ? `<br>sequence ${path.map(y => y ? 'H' : 'T').join('')}: ${s} = <b>${Number.isInteger(a) ? frac(nums, dens) + ' = ' : ''}${f3(Math.exp(lp))}</b>` +
+        `<br><span class="mu">= B(${fm(a + cur.n1)}, ${fm(b + cur.n0)}) / B(${fm(a)}, ${fm(b)}) = ${f3(Math.exp(lbeta(a + cur.n1, b + cur.n0) - lbeta(a, b)))}: the marginal likelihood of the sequence (§4.6.2.10)</span>` : '<br><span class="mu">Press H or T, or click a box.</span>') +
+      (path.length >= D ? '<br><span class="mu">The tree ends at t = 4. Use Back or Root.</span>' : '');
+    $('#tr-h').disabled = $('#tr-t').disabled = path.length >= D;
+  }
+  render();
+})();
+
+/* =========================== 4.6.2.9b beta-binomial vs plug-in (Fig. 4.12) =========================== */
+(function () {
+  const R = rng(46209);
+  let mc = null, mcN = 0;
+  const reset = () => { mc = null; mcN = 0; };
+  const sn1 = slider('pp-n1', v => v, () => { reset(); render(); }), sn0 = slider('pp-n0', v => v, () => { reset(); render(); }), sm = slider('pp-m', v => v, () => { reset(); render(); }), sa = slider('pp-a', fm, () => { reset(); render(); });
+  $('#pp-book').onclick = () => { sn1.set(4); sn0.set(1); sm.set(10); sa.set(1); reset(); render(); };
+  $('#pp-swan').onclick = () => { sn1.set(3); sn0.set(0); sm.set(10); sa.set(1); reset(); render(); };
+  $('#pp-clr').onclick = () => { reset(); render(); };
+  $('#pp-s').onclick = () => {
+    const M = sm.v, A = sa.v + sn1.v, B = sa.v + sn0.v;
+    if (!mc) mc = new Array(M + 1).fill(0);
+    for (let s = 0; s < 1000; s++) { const th = betaS(A, B, R); let y = 0; for (let i = 0; i < M; i++) if (R() < th) y++; mc[y]++; }
+    mcN += 1000; render();
+  };
+  function bars(svg, ps, M, col, ym, dots) {
+    clear(svg);
+    const f = frame({ W: 380, H: 250, l: 44, r: 10, t: 14, b: 36, x: [-0.5, M + 0.5], y: [0, ym] });
+    axes(svg, f, { xt: M <= 12 ? range(M + 1) : range(M + 1).filter(k => k % 5 === 0), yt: ticksAB(0, ym, 4), xl: 'y (heads in M future tosses)', fy: fmtS });
+    const bw = (f.X(1) - f.X(0)) * 0.72;
+    ps.forEach((p, k) => el('rect', { x: f.X(k) - bw / 2, y: clamp(f.Y(p), f.T, f.B), width: bw, height: f.B - clamp(f.Y(p), f.T, f.B), rx: 1.5, style: `fill:${col}` }, svg));
+    if (dots) dots.forEach((p, k) => el('circle', { cx: f.X(k), cy: clamp(f.Y(p), f.T, f.B), r: 4, style: `fill:var(--surface);stroke:${C.mi};stroke-width:2` }, svg));
+  }
+  function render() {
+    const N1 = sn1.v, N0 = sn0.v, M = sm.v, a = sa.v, A = a + N1, B = a + N0;
+    const md = betaMode(A, B), th = md.ok ? md.v : md.v === 0 || md.v === 1 ? md.v : A / (A + B);
+    const bb = range(M + 1).map(y => bbPmf(y, M, A, B)), pl = range(M + 1).map(y => binPmf(y, M, th));
+    const dots = mc ? mc.map(c => c / mcN) : null;
+    bars($('#pp-a-plot'), bb, M, C.pos, Math.max(...bb, ...(dots || [0])) * 1.15, dots);
+    bars($('#pp-b-plot'), pl, M, 'var(--muted)', Math.max(...pl) * 1.15, null);
+    $('#pp-cap-a').textContent = `(a) posterior predictive Bb(y | ${M}, ${fm(A)}, ${fm(B)})${mc ? `, ${mcN.toLocaleString('en-US')} samples` : ''}`;
+    $('#pp-cap-b').textContent = `(b) plug-in predictive Bin(y | ${M}, θ̂ = ${f3(th)})`;
+    const mom = ps => { let m = 0, v = 0; ps.forEach((p, k) => { m += p * k; }); ps.forEach((p, k) => { v += p * (k - m) ** 2; }); return { m, s: Math.sqrt(v) }; };
+    const mb = mom(bb), mp = mom(pl);
+    const cut = Math.floor(M / 2), tb = bb.slice(0, cut + 1).reduce((s, x) => s + x, 0), tp = pl.slice(0, cut + 1).reduce((s, x) => s + x, 0);
+    $('#pp-stats').innerHTML = stat('std. dev.: Bayes vs plug-in', `${f2(mb.s)} vs ${f2(mp.s)}`, 'b') + stat(`p(y ≤ ${cut}): Bayes vs plug-in`, `${f3(tb)} vs ${f3(tp)}`, 'm') +
+      stat(`p(at least one tail in ${M}): Bayes vs plug-in`, `${f3(1 - bb[M])} vs ${f3(1 - pl[M])}`, 1 - pl[M] < 1e-9 ? 'r' : 'g') + stat('variance inflation (N′ + M)/(N′ + 1)', f2((A + B + M) / (A + B + 1)), 'a');
+  }
+  render();
+})();
+
+/* =========================== 4.6.2.10 marginal likelihood =========================== */
+(function () {
+  const sa = slider('ev-a', fm, render), sb = slider('ev-b', fm, render), sn1 = slider('ev-n1', v => v, render), sn0 = slider('ev-n0', v => v, render);
+  let mode = 'bern';
+  seg('ev-mode', v => { mode = v; render(); });
+  $('#ev-book').onclick = () => { sa.set(2); sb.set(2); sn1.set(4); sn0.set(1); render(); };
+  const LA = [Math.log(0.2), Math.log(30)], GN = 72;
+  const map = $('#ev-map');
+  let HF = null;
+  map.addEventListener('click', e => { if (!HF) return; const p = svgPt(map, e), u = HF.iX(p.x), v = HF.iY(p.y); if (u < LA[0] || u > LA[1] || v < LA[0] || v > LA[1]) return; sa.set(+Math.exp(u).toFixed(1)); sb.set(+Math.exp(v).toFixed(1)); render(); });
+  function render() {
+    const a = sa.v, b = sb.v, N1 = sn1.v, N0 = sn0.v, N = N1 + N0, lc = mode === 'bin' ? lchoose(N, N1) : 0;
+    const lpD = lc + lbeta(a + N1, b + N0) - lbeta(a, b);
+    /* unnormalized posterior and numeric area */
+    const un = x => Math.exp(lc + (a - 1 + N1) * Math.log(x) + (b - 1 + N0) * Math.log(1 - x) - lbeta(a, b));
+    const M = 20000; let Z = 0; for (let i = 0; i < M; i++) Z += un((i + 0.5) / M) / M;
+    const sv = $('#ev-plot'), ym = Math.max(peakOf(un, Math.exp(lpD) * 40), 1e-300) * 1.15;
+    const f = densFrame(sv, 380, 260, ym, { yl: 'p(θ) p(D | θ)', l: 62, yo: 54 });
+    area(sv, f, GX, un, 'fill:var(--mi-soft)');
+    line(sv, f, GX, un, `stroke:${C.mi};stroke-width:2.4`);
+    txt(sv, f.R - 4, f.T + 12, `area = p(D) = ${sciLog(Math.log(Z))}`, 'lbl', { 'text-anchor': 'end', style: `fill:${C.mi}`, class: 'lbl halo' });
+    /* heat map of log10 p(D | a, b) */
+    clear(map);
+    const g = HF = frame({ W: 380, H: 260, l: 48, r: 14, t: 14, b: 36, x: LA, y: LA });
+    const vals = []; let best = -Infinity, bi = 0, bj = 0;
+    for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
+      const aa = Math.exp(LA[0] + (i + 0.5) / GN * (LA[1] - LA[0])), bb = Math.exp(LA[0] + (GN - 1 - j + 0.5) / GN * (LA[1] - LA[0]));
+      const v = (lc + lbeta(aa + N1, bb + N0) - lbeta(aa, bb)) / Math.LN10; vals.push(v); if (v > best) { best = v; bi = i; bj = j; }
+    }
+    const cv = document.createElement('canvas'); cv.width = cv.height = GN;
+    const ctx = cv.getContext('2d'), im = ctx.createImageData(GN, GN), rgb = hexRgb(cssv('--mi') || '#6a3fc1'), lo = Math.max(Math.min(...vals), best - 3);
+    vals.forEach((v, k) => { const al = clamp((v - lo) / (best - lo), 0, 1); im.data[4 * k] = rgb[0]; im.data[4 * k + 1] = rgb[1]; im.data[4 * k + 2] = rgb[2]; im.data[4 * k + 3] = Math.round(255 * (0.03 + 0.92 * al ** 2)); });
+    ctx.putImageData(im, 0, 0);
+    el('image', { href: cv.toDataURL(), x: g.L, y: g.T, width: g.R - g.L, height: g.B - g.T, preserveAspectRatio: 'none', style: 'image-rendering:auto' }, map);
+    const tk = [0.2, 0.5, 1, 2, 5, 10, 20].map(Math.log);
+    axes(map, g, { xt: tk, yt: tk, fx: v => fmtT(Math.exp(v)), fy: v => fmtT(Math.exp(v)), xl: 'prior a (log)', yl: 'prior b (log)', yo: 38 });
+    const bx = Math.exp(LA[0] + (bi + 0.5) / GN * (LA[1] - LA[0])), by = Math.exp(LA[0] + (GN - 1 - bj + 0.5) / GN * (LA[1] - LA[0]));
+    txt(map, g.X(Math.log(bx)), g.Y(Math.log(by)) + 6, '★', 'lbl', { 'text-anchor': 'middle', style: 'fill:var(--gap);font-size:17px' });
+    el('circle', { cx: g.X(Math.log(a)), cy: g.Y(Math.log(b)), r: 7, style: 'fill:none;stroke:var(--ink);stroke-width:2.2' }, map);
+    el('line', { x1: g.X(LA[0]), y1: g.Y(LA[0]), x2: g.X(LA[1]), y2: g.Y(LA[1]), style: 'stroke:var(--muted);stroke-width:1;stroke-dasharray:3 4' }, map);
+    $('#ev-stats').innerHTML = stat('numeric area (20,000-point midpoint rule)', sciLog(Math.log(Z)), 'm') + stat(`closed form${mode === 'bin' ? ' C(N,N₁)' : ''} B(a+N₁, b+N₀) / B(a, b)`, sciLog(lpD), 'b') +
+      stat('log₁₀ p(D)', f3(lpD / Math.LN10)) + stat('best prior on the map', `Beta(${fm(bx)}, ${fm(by)})`, 'a') + stat('its log₁₀ p(D)', f3(best));
+    /* chain rule: product of sequential predictives, heads first */
+    let s = '', c1 = 0, c0 = 0; const seqs = [...new Array(N1).fill(1), ...new Array(N0).fill(0)];
+    seqs.forEach((y, k) => { if (k < 10) s += `${k ? ' × ' : ''}<span class="${y ? 'a' : 'mu'}">${fm((y ? c1 : c0) + (y ? a : b))}/${fm(k + a + b)}</span>`; if (y) c1++; else c0++; });
+    if (N > 10) s += ` × … (${N} factors)`;
+    $('#ev-chain').innerHTML = N ? `Chain rule, sequence ${'H'.repeat(Math.min(N1, 12))}${N1 > 12 ? '…' : ''}${'T'.repeat(Math.min(N0, 12))}${N0 > 12 ? '…' : ''}: p(y₁)p(y₂ | y₁)⋯ = ${s} = <b>${sciLog(lbeta(a + N1, b + N0) - lbeta(a, b))}</b> = B(a+N₁, b+N₀)/B(a, b), for any order of the same counts.${mode === 'bin' ? ` Binomial: × C(${N}, ${N1}) = ${sciLog(lc)} orders → <b>${sciLog(lpD)}</b>.` : ''}` : 'No data: p(D) = 1.';
+  }
+  render();
+  renderers.push(render);
+})();
+
+/* =========================== 4.6.2.11 mixtures of conjugate priors =========================== */
+(function () {
+  const sw = slider('mx-w', v => v.toFixed(2), render), s1 = slider('mx-a1', v => v, render), s2 = slider('mx-a2', v => v, render), s3 = slider('mx-b2', v => v, render), sn1 = slider('mx-n1', v => v, render), sn0 = slider('mx-n0', v => v, render);
+  $('#mx-h').onclick = () => { sn1.set(Math.min(80, sn1.v + 1)); render(); };
+  $('#mx-t').onclick = () => { sn0.set(Math.min(80, sn0.v + 1)); render(); };
+  $('#mx-book').onclick = () => { sw.set(0.5); s1.set(20); s2.set(30); s3.set(10); sn1.set(20); sn0.set(10); render(); };
+  $('#mx-zero').onclick = () => { sn1.set(0); sn0.set(0); render(); };
+  function render() {
+    const w = sw.v, a1 = s1.v, b1 = s1.v, a2 = s2.v, b2 = s3.v, N1 = sn1.v, N0 = sn0.v;
+    const comps = [{ w, a: a1, b: b1, col: C.green, name: 'fair' }, { w: 1 - w, a: a2, b: b2, col: C.head, name: 'biased' }];
+    comps.forEach(c => { c.lml = lbeta(c.a + N1, c.b + N0) - lbeta(c.a, c.b); c.lw = Math.log(c.w) + c.lml; c.A = c.a + N1; c.B = c.b + N0; });
+    const mx = Math.max(comps[0].lw, comps[1].lw), z = comps.reduce((s, c) => s + Math.exp(c.lw - mx), 0);
+    comps.forEach(c => { c.pw = Math.exp(c.lw - mx) / z; c.gt = 1 - ibeta(0.5, c.A, c.B); });
+    const prior = x => comps.reduce((s, c) => s + c.w * betaPdf(x, c.a, c.b), 0), post = x => comps.reduce((s, c) => s + c.pw * betaPdf(x, c.A, c.B), 0);
+    const svg = $('#mx-plot');
+    const f = densFrame(svg, 440, 290, Math.max(peakOf(prior, 30), peakOf(post, 30)) * 1.12, { yl: 'density' });
+    txt(svg, (f.L + f.R) / 2, f.T - 2, 'mixture of Beta distributions', 'ax', { 'text-anchor': 'middle' });
+    vline(svg, f, 0.5, 'stroke:var(--muted);stroke-width:1;stroke-dasharray:3 4');
+    el('rect', { x: f.X(0.5), y: f.T, width: f.R - f.X(0.5), height: f.B - f.T, style: 'fill:var(--c1-soft);opacity:.35' }, svg);
+    comps.forEach(c => line(svg, f, GX, x => c.pw * betaPdf(x, c.A, c.B), `stroke:${c.col};stroke-width:1.6;opacity:.85`));
+    line(svg, f, GX, prior, `stroke:${C.pri};stroke-width:2.4;stroke-dasharray:7 5`);
+    line(svg, f, GX, post, `stroke:${C.pos};stroke-width:2.8`);
+    txt(svg, f.R - 4, f.T + 14, 'θ > 0.5', 'ax', { 'text-anchor': 'end' });
+    const single = 1 - ibeta(0.5, a1 + N1, b1 + N0), pgt = comps[0].pw * comps[0].gt + comps[1].pw * comps[1].gt;
+    $('#mx-w-bars').innerHTML = '<span class="h">component</span><span class="h">prior weight p(h = k)</span><span class="h">posterior weight p(h = k | D)</span>' +
+      comps.map(c => `<span style="color:${c.col};font-weight:600">${c.name} Beta(${c.a}, ${c.b})</span><div class="bar" title="${f3(c.w)}"><i style="width:${(100 * c.w).toFixed(1)}%;background:${c.col};opacity:.55"></i></div><div class="bar" title="${f3(c.pw)}"><i style="width:${(100 * c.pw).toFixed(1)}%;background:${c.col}"></i></div>` +
+        `<span></span><span class="h">${f3(c.w)}</span><span class="h">${f3(c.pw)}</span>`).join('');
+    $('#mx-stats').innerHTML = stat('Pr(θ > 0.5 | D), mixture prior', fp(pgt), 'b') + stat(`Pr(θ > 0.5 | D), single Beta(${a1}, ${b1})`, fp(single), 'r') +
+      stat('Bayes factor biased : fair', fmtS(Math.exp(comps[1].lml - comps[0].lml)), 'a') + stat('posterior mean', f3(comps.reduce((s, c) => s + c.pw * c.A / (c.A + c.B), 0)), 'm');
+    function fp(v) { return v > 0.9999 ? '> 0.9999' : v.toFixed(4); }
+    $('#mx-eq').innerHTML = `p(θ | D) = <b class="qc">${f3(comps[0].pw)}</b> Beta(θ | ${comps[0].A}, ${comps[0].B}) + <b class="qc">${f3(comps[1].pw)}</b> Beta(θ | ${comps[1].A}, ${comps[1].B})` +
+      `<br><span class="mu">p(D | h = k) ∝ B(a<sub>k</sub> + N₁, b<sub>k</sub> + N₀) / B(a<sub>k</sub>, b<sub>k</sub>): ${comps.map(c => `${c.name} ${sciLog(c.lml)}`).join(', ')}</span>` +
+      `<br>Pr(θ > 0.5 | D) = ${f3(comps[0].pw)} × ${fp(comps[0].gt)} + ${f3(comps[1].pw)} × ${fp(comps[1].gt)} = <b>${fp(pgt)}</b>`;
+  }
+  render();
+})();
+
+/* =========================== quiz =========================== */
+const QUIZ = {
+  conj: [
+    { l: 'Kid', q: 'You start with a "nice-shaped" guess about a coin and update it with flips. With a conjugate prior, the new guess is…', o: ['the same kind of shape, just moved and squeezed', 'always a flat line', 'a completely different kind of shape', 'exactly the old guess'], a: 0, w: 'Conjugate means the posterior stays in the prior\'s family.' },
+    { l: 'HS', q: 'Posterior ∝ prior × likelihood. The missing constant p(D) is there to…', o: ['make the posterior integrate to 1', 'make the likelihood bigger', 'change which θ is most probable', 'count the heads'], a: 0, w: 'p(D) doesn\'t depend on θ, so it only rescales.' },
+    { l: 'Undergrad', q: 'A prior p(θ) ∈ F is conjugate to a likelihood if…', o: ['p(θ | D) ∈ F for every dataset D', 'p(θ) is uniform', 'p(D) = 1', 'the prior and likelihood are equal'], a: 0, w: 'F is closed under Bayesian updating.' },
+    { l: 'Undergrad', q: 'Eq. 4.108, p(y | x, D) = ∫ p(y | x, θ) p(θ | D) dθ, is called…', o: ['Bayes model averaging (the posterior predictive)', 'the plug-in approximation', 'the MLE', 'the marginal likelihood'], a: 0, w: 'Every θ votes, weighted by its posterior probability.' },
+    { l: 'Grad', q: 'For an exponential-family likelihood, the conjugate prior update amounts to…', o: ['adding the summed sufficient statistics and N to the prior\'s hyper-parameters', 'multiplying hyper-parameters by N', 'replacing the prior by the MLE', 'running MCMC'], a: 0, w: 'τ ← τ + Σ T(y_n), ν ← ν + N. For the beta: a + N₁, b + N₀.' }
+  ],
+  bern: [
+    { l: 'Kid', q: 'To guess how fair a coin is, which matters?', o: ['how many heads and how many tails', 'the exact order of the flips', 'who flipped it', 'the color of the coin'], a: 0, w: 'The counts are sufficient; order carries no information about θ.' },
+    { l: 'HS', q: 'If θ = 0.6, the probability of the sequence H, T, H is…', o: ['0.6 × 0.4 × 0.6 = 0.144', '0.6 + 0.4 + 0.6', '0.6³', '2/3'], a: 0, w: 'Multiply θ for each H and 1 − θ for each T.' },
+    { l: 'Undergrad', q: 'The Bernoulli likelihood of N iid tosses (Eq. 4.109) is…', o: ['θ^N₁ (1 − θ)^N₀', 'N₁ θ + N₀ (1 − θ)', 'θ^N', 'C(N, N₁) θ^N₀ (1 − θ)^N₁'], a: 0, w: 'Collect exponents in ∏ θ^yₙ (1 − θ)^(1 − yₙ).' },
+    { l: 'Undergrad', q: 'N₁ and N₀ are called the sufficient statistics because…', o: ['the likelihood depends on D only through them', 'they are always equal', 'they are the MLE', 'they sum to 1'], a: 0, w: 'All you need to know about D to infer θ.' },
+    { l: 'Grad', q: 'Why compute N₁ log θ + N₀ log(1 − θ) instead of the raw product?', o: ['the product underflows double precision for long sequences', 'logs change the argmax', 'the product is not a likelihood', 'logs make it a probability'], a: 0, w: '0.5¹⁰⁷⁵ is already below the smallest double.' }
+  ],
+  binom: [
+    { l: 'Kid', q: 'Hearing "7 heads out of 10" instead of the whole list of flips…', o: ['tells you just as much about the coin', 'tells you nothing', 'tells you more', 'means the coin is fair'], a: 0, w: 'The total is all that matters for θ.' },
+    { l: 'HS', q: 'C(N, y) in the binomial likelihood counts…', o: ['the number of sequences with y heads', 'the probability of heads', 'the number of tails', 'the number of coins'], a: 0, w: 'N! / (y!(N − y)!) orders.' },
+    { l: 'Undergrad', q: 'Why do the binomial and Bernoulli likelihoods give the same posterior?', o: ['they differ by C(N, y), which doesn\'t depend on θ and cancels', 'C(N, y) = 1 always', 'the binomial ignores the prior', 'they don\'t; the binomial posterior is wider'], a: 0, w: 'Eq. 4.110 is proportional to Eq. 4.109.' },
+    { l: 'Grad', q: 'Binomial sampling ("toss 12 times") vs negative binomial ("toss until 3 tails") with the same 9H/3T give…', o: ['identical posteriors but different p-values', 'different posteriors', 'identical p-values', 'undefined posteriors'], a: 0, w: 'The likelihoods are proportional (likelihood principle); p-values depend on the stopping rule.' }
+  ],
+  prior: [
+    { l: 'Kid', q: 'A flat beta curve, Beta(1, 1), means…', o: ['"I have no idea which heads chance it is"', '"I\'m sure it\'s fair"', '"it always lands heads"', '"the coin is broken"'], a: 0, w: 'It\'s the uniform distribution on [0, 1].' },
+    { l: 'HS', q: 'Beta(30, 10) is centered near…', o: ['0.75', '0.25', '0.5', '30'], a: 0, w: 'Mean a / (a + b) = 30/40.' },
+    { l: 'Undergrad', q: 'Why is the beta the right prior for a Bernoulli likelihood?', o: ['its kernel θ^(a−1)(1 − θ)^(b−1) has the same form as θ^N₁(1 − θ)^N₀', 'it is the only distribution on [0, 1]', 'it is symmetric', 'it has no parameters'], a: 0, w: 'Multiplying the two adds exponents and stays a beta.' },
+    { l: 'Undergrad', q: 'The beta normalizer B(a, b) equals…', o: ['Γ(a)Γ(b) / Γ(a + b)', 'a / (a + b)', 'a! b!', '1 / (a + b)'], a: 0, w: 'For integers, B(2, 2) = 1!·1!/3! = 1/6.' },
+    { l: 'Grad', q: 'The Jeffreys prior for a Bernoulli parameter is…', o: ['Beta(½, ½)', 'Beta(1, 1)', 'Beta(0, 0)', 'Beta(2, 2)'], a: 0, w: '√I(θ) ∝ θ^(−½)(1 − θ)^(−½), invariant under reparameterization.' }
+  ],
+  post: [
+    { l: 'Kid', q: 'You keep a tally of pretend flips plus real flips. Each new heads…', o: ['adds one to the heads pile', 'erases the tally', 'adds one to both piles', 'does nothing'], a: 0, w: 'Posterior = pseudo counts + observed counts.' },
+    { l: 'HS', q: 'Prior Beta(2, 2), then 4 heads and 1 tail. The posterior is…', o: ['Beta(6, 3)', 'Beta(4, 1)', 'Beta(5, 2)', 'Beta(8, 2)'], a: 0, w: 'a + N₁ = 6, b + N₀ = 3 (Fig. 4.10a).' },
+    { l: 'Undergrad', q: 'The prior\'s hyper-parameters are also called pseudo counts because…', o: ['they play the same role as the sufficient statistics N₁, N₀', 'they are always integers', 'they are fake', 'they are estimated from data'], a: 0, w: 'They are added directly to the observed counts.' },
+    { l: 'Undergrad', q: 'Updating one flip at a time vs all at once gives…', o: ['the same posterior', 'a wider posterior sequentially', 'a narrower posterior sequentially', 'a posterior that depends on the order'], a: 0, w: 'Counts add, and addition doesn\'t care about order or grouping.' }
+  ],
+  example: [
+    { l: 'Kid', q: 'With no hunch at all (a flat prior), your new belief looks like…', o: ['exactly what the flips say', 'your hunch', 'a flat line', 'nothing'], a: 0, w: 'Fig. 4.10b: posterior has the same shape as the likelihood.' },
+    { l: 'HS', q: 'In Fig. 4.10a, the posterior is described as a compromise between…', o: ['the prior and the likelihood', 'heads and tails', 'the mean and the mode', 'two coins'], a: 0, w: 'Its peak (5/7) sits between the prior\'s 0.5 and the likelihood\'s 0.8.' },
+    { l: 'Undergrad', q: 'With a Beta(1, 1) prior and N₁ = 4, N₀ = 1, the posterior is…', o: ['Beta(5, 2)', 'Beta(4, 1)', 'Beta(6, 3)', 'Beta(1, 1)'], a: 0, w: '1 + 4 = 5, 1 + 1 = 2.' },
+    { l: 'Undergrad', q: 'In Fig. 4.10b, the posterior divided by the likelihood is…', o: ['the constant 1/p(D) = 30', '1', 'θ', 'Beta(1, 1)'], a: 0, w: 'p(D) = B(5, 2)/B(1, 1) = 1/30.' }
+  ],
+  map: [
+    { l: 'Kid', q: 'You\'ve seen 5 white swans and 0 black ones. Add-one smoothing says black swans are…', o: ['rare but possible', 'impossible', 'half of all swans', 'more common than white'], a: 0, w: '(0 + 1)/(5 + 2) = 1/7.' },
+    { l: 'HS', q: 'The MAP estimate is…', o: ['the peak of the posterior', 'the average of the posterior', 'the fraction of heads', 'always 0.5'], a: 0, w: 'Most probable parameter value.' },
+    { l: 'Undergrad', q: 'Eq. 4.119 gives θ̂_map = …', o: ['(ᾰ + N₁ − 1)/(ᾰ + N₁ − 1 + β̆ + N₀ − 1)', '(ᾰ + N₁)/(ᾰ + β̆ + N)', 'N₁/N', '(N₁ + 1)/(N + 1)'], a: 0, w: 'The mode of Beta(α̑, β̑).' },
+    { l: 'Undergrad', q: 'With a uniform prior, the MAP estimate equals…', o: ['the MLE N₁/N', 'add-one smoothing', '0.5', 'the posterior mean'], a: 0, w: 'log p(θ) = 0, so only the log likelihood is maximized (Eq. 4.121).' },
+    { l: 'Grad', q: 'Under the reparameterization η = logit θ, the posterior mode in η maps back to…', o: ['the posterior mean α̑/(α̑ + β̑) in θ', 'the MLE', 'the same MAP as in θ', '0.5'], a: 0, w: 'The Jacobian θ(1 − θ) adds one to each exponent: MAP is not invariant.' }
+  ],
+  mean: [
+    { l: 'Kid', q: 'In the tug of war between your hunch and the flips, who wins after a huge number of flips?', o: ['the flips', 'the hunch', 'it\'s always a tie', 'nobody'], a: 0, w: 'λ → 0 as N grows.' },
+    { l: 'HS', q: 'Prior Beta(2, 2) and 4 heads in 5 flips. The posterior mean is…', o: ['6/9 ≈ 0.667', '0.8', '0.5', '5/7'], a: 0, w: '(2 + 4)/(4 + 5).' },
+    { l: 'Undergrad', q: 'In Eq. 4.124, λ = N̆ / N̑ is…', o: ['the weight on the prior mean: prior strength over posterior strength', 'the MLE', 'the posterior variance', 'the number of heads'], a: 0, w: 'E[θ | D] = λ m + (1 − λ) θ̂_mle.' },
+    { l: 'Grad', q: 'Under squared-error loss, the Bayes-optimal point estimate is…', o: ['the posterior mean', 'the posterior mode', 'the MLE', 'the posterior median'], a: 0, w: 'The median minimizes absolute loss; the mode, 0–1 loss.' }
+  ],
+  var: [
+    { l: 'Kid', q: 'To be twice as sure about the coin, you need about…', o: ['four times as many flips', 'twice as many flips', 'one more flip', 'ten times as many flips'], a: 0, w: 'se ∝ 1/√N.' },
+    { l: 'HS', q: 'For a fixed N, the approximate standard error √(θ̂(1 − θ̂)/N) is largest when θ̂ is…', o: ['0.5', '0', '1', '0.9'], a: 0, w: 'θ̂(1 − θ̂) peaks at ½.' },
+    { l: 'Undergrad', q: 'Eq. 4.127 approximates V[θ | D] by N₁N₀/N³ when…', o: ['N ≫ ᾰ + β̆', 'N = 1', 'ᾰ = β̆ = 0.5', 'θ̂ = 0.5'], a: 0, w: 'Then the pseudo counts are negligible.' },
+    { l: 'Grad', q: 'With N₁ = 0, Eq. 4.128 gives se = 0. The exact posterior se actually shrinks like…', o: ['1/N, not 0', '1/√N', 'it stays constant', 'it grows'], a: 0, w: 'V ≈ ᾰ/N²: the approximation is false certainty at the edges.' }
+  ],
+  pred: [
+    { l: 'Kid', q: 'After 3 heads in a row, Laplace\'s rule says the next flip is heads with probability…', o: ['4/5', '1', '3/4', '1/2'], a: 0, w: '(3 + 1)/(3 + 2).' },
+    { l: 'HS', q: 'The plug-in approximation uses…', o: ['one estimated θ̂ as if it were exactly right', 'every θ weighted by the posterior', 'no data', 'the prior only'], a: 0, w: 'p(θ | D) ≈ δ(θ − θ̂), Eq. 4.136.' },
+    { l: 'Undergrad', q: 'For the beta-Bernoulli model, p(y = 1 | D) equals…', o: ['the posterior mean α̑/(α̑ + β̑)', 'the posterior mode', 'the MLE', 'B(α̑, β̑)'], a: 0, w: 'Eq. 4.130: ∫ θ Beta(θ | α̑, β̑) dθ.' },
+    { l: 'Undergrad', q: 'Compared with the plug-in Bin(y | M, θ̂), the beta-binomial predictive…', o: ['has longer tails and spreads mass more widely', 'is narrower', 'is identical', 'puts all mass on y = M'], a: 0, w: 'It integrates over the uncertainty in θ (Fig. 4.12).' },
+    { l: 'Grad', q: 'By the law of total variance, the beta-binomial\'s extra spread over the plug-in comes from…', o: ['M² V[θ | D]', 'the binomial coefficient', 'the prior mean', 'rounding'], a: 0, w: 'V[y] = E[Mθ(1 − θ)] + M² V[θ | D].' }
+  ],
+  evid: [
+    { l: 'Kid', q: 'A hunch that\'s less surprised by the flips you saw is…', o: ['a better hunch', 'a worse hunch', 'the same', 'impossible'], a: 0, w: 'Higher marginal likelihood p(D).' },
+    { l: 'HS', q: 'The marginal likelihood p(D) is the area under…', o: ['prior × likelihood', 'the posterior', 'the prior', 'the likelihood alone'], a: 0, w: 'p(D) = ∫ p(θ) p(D | θ) dθ.' },
+    { l: 'Undergrad', q: 'For the beta-binomial model, p(D) = …', o: ['C(N, N₁) B(a + N₁, b + N₀) / B(a, b)', 'B(a, b) / B(a + N₁, b + N₀)', 'N₁ / N', 'Beta(N₁ | a, b)'], a: 0, w: 'Eq. 4.143: ratio of posterior to prior normalizer.' },
+    { l: 'Undergrad', q: 'The beta-Bernoulli marginal likelihood differs from the beta-binomial one by…', o: ['dropping the C(N, N₁) term', 'squaring it', 'using a + b instead of a', 'nothing'], a: 0, w: 'A specific sequence, not a count.' },
+    { l: 'Grad', q: 'The marginal likelihood of a sequence equals the product of…', o: ['the sequential posterior predictive probabilities p(yₜ | y₁:ₜ₋₁)', 'the MLE plug-in probabilities', 'the prior densities', 'the binomial coefficients'], a: 0, w: 'Chain rule; it\'s a prequential score, hence Bayesian Occam\'s razor.' }
+  ],
+  mix: [
+    { l: 'Kid', q: 'You keep two stories: "fair coin" and "cheating coin". After many heads, which story gets more of your belief?', o: ['"cheating coin"', '"fair coin"', 'both stay 50/50', 'neither'], a: 0, w: 'The story that predicted the data better gains weight.' },
+    { l: 'HS', q: 'Why can\'t a single beta represent "fair, or biased toward heads, equally likely"?', o: ['a beta has at most one interior bump', 'a beta must be flat', 'a beta can\'t be above 0.5', 'betas can\'t be added'], a: 0, w: 'A mixture of two betas can have two bumps.' },
+    { l: 'Undergrad', q: 'Posterior mixing weights (Eq. 4.147) are proportional to…', o: ['p(h = k) × p(D | h = k)', 'p(h = k) only', 'the component means', 'p(D | h = k) only'], a: 0, w: 'Prior weight times the component\'s marginal likelihood.' },
+    { l: 'Undergrad', q: 'With prior 0.5 Beta(20, 20) + 0.5 Beta(30, 10) and 20H/10T, the posterior is…', o: ['0.346 Beta(40, 30) + 0.654 Beta(50, 20)', '0.5 Beta(40, 30) + 0.5 Beta(50, 20)', 'Beta(70, 50)', '0.654 Beta(40, 30) + 0.346 Beta(50, 20)'], a: 0, w: 'Eq. 4.148. Pr(θ > 0.5 | D) = 0.9604.' },
+    { l: 'Grad', q: 'Why does the mixture prior give Pr(θ > 0.5 | D) = 0.9604 vs 0.8858 for Beta(20, 20)?', o: ['the "biased" component already puts mass above 0.5 and gains weight from the data', 'the mixture has more data', 'it uses the MLE', 'the binomial coefficient differs'], a: 0, w: 'Prior suspicion lets the evidence confirm bias faster.' }
+  ]
+};
+/* ---------- levels ---------- */
+const LEVELS = { 1: 'Kid', 2: 'High school', 3: 'Undergrad', 4: 'Grad / MLE' };
+let level = 3;
+try { const s = localStorage.getItem('beta-binomial-lab-level'); if (s && LEVELS[s]) level = +s; } catch (e) {}
+$$('[data-lv]').forEach(card => {
+  const kids = [...card.children];
+  const tabs = document.createElement('div'); tabs.className = 'lvtabs'; tabs.setAttribute('role', 'tablist');
+  tabs.innerHTML = Object.entries(LEVELS).map(([k, v]) => `<button role="tab" data-tab="${k}">${v}</button>`).join('');
+  const body = document.createElement('div'); body.className = 'lvbody';
+  kids.forEach(k => body.appendChild(k));
+  card.appendChild(tabs); card.appendChild(body);
+  tabs.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showCard(card, +b.dataset.tab); });
+});
+function showCard(card, l) {
+  $$('.lvbody > [data-l]', card).forEach(d => { d.hidden = +d.dataset.l !== l; });
+  $$('[data-tab]', card).forEach(b => { b.classList.toggle('on', +b.dataset.tab === l); b.setAttribute('aria-selected', +b.dataset.tab === l); });
+}
+function setLevel(l) {
+  level = l; try { localStorage.setItem('beta-binomial-lab-level', l); } catch (e) {}
+  $$('[data-lv]').forEach(c => showCard(c, l));
+  $$('[data-setl]').forEach(b => b.classList.toggle('on', +b.dataset.setl === l));
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-setl]'); if (b) setLevel(+b.dataset.setl); });
+setLevel(level);
+
+/* ---------- score ---------- */
+const SCORE = { right: 0, total: 0, paint() { $('#score').innerHTML = `Quiz <b>${this.right}</b> / ${this.total}`; } };
+(function () {
+  $$('[data-quiz]').forEach(box => {
+    const qs = QUIZ[box.dataset.quiz]; SCORE.total += qs.length;
+    let local = 0;
+    const order = q => { let h = 0; for (const ch of q.q) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); const r = rng(h), ix = q.o.map((_, j) => j); for (let j = ix.length - 1; j > 0; j--) { const k = Math.floor(r() * (j + 1)); [ix[j], ix[k]] = [ix[k], ix[j]]; } return ix; };
+    function build() {
+      box.innerHTML = qs.map((q, i) => `<div class="qq" data-i="${i}"><p class="qt"><span class="qn">Q${i + 1}</span>${q.q}<span class="ql">${q.l}</span></p><div class="opts">${order(q).map(j => `<button class="opt" data-j="${j}">${q.o[j]}</button>`).join('')}</div></div>`).join('') +
+        `<div class="quizfoot"><span class="qs">0 / ${qs.length} correct</span><button class="b qreset">Reset these questions</button></div>`;
+    }
+    build();
+    box.addEventListener('click', e => {
+      if (e.target.closest('.qreset')) { SCORE.right -= local; local = 0; build(); SCORE.paint(); return; }
+      const b = e.target.closest('.opt'); if (!b || b.disabled) return;
+      const card = b.closest('.qq'), q = qs[+card.dataset.i], ok = +b.dataset.j === q.a;
+      $$('.opt', card).forEach(x => { x.disabled = true; if (+x.dataset.j === q.a) x.classList.add('right'); });
+      if (!ok) b.classList.add('wrong');
+      card.insertAdjacentHTML('beforeend', `<p class="why-ans"><b class="${ok ? 'ok' : 'no'}">${ok ? 'Correct.' : 'Not quite.'}</b> ${q.w}</p>`);
+      if (ok) { local++; SCORE.right++; }
+      $('.qs', box).textContent = `${local} / ${qs.length} correct`;
+      SCORE.paint();
+    });
+  });
+  SCORE.paint();
+})();
+
+/* ---------- rail highlight + theme changes ---------- */
+(function () {
+  const links = $$('#rail a'), secs = links.map(a => $(a.getAttribute('href')));
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => { if (e.isIntersecting) links.forEach(l => l.classList.toggle('on', l.getAttribute('href') === '#' + e.target.id)); });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  secs.forEach(s => s && io.observe(s));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => renderers.forEach(f => f()));
+})();
+})();
+</script>
+</body>
+</html>
